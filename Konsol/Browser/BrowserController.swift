@@ -77,7 +77,9 @@ final class BrowserController: NSObject, ObservableObject {
     func loadHomeIfNeeded() {
         guard !loadedOnce else { return }
         // Kaldığın yerden devam: son açık YouTube sayfası.
-        if let s = UserDefaults.standard.string(forKey: "lastURL"), let u = URL(string: s) { load(u) } else { home() }
+        // Yalnızca bir video sayfasıysa kaldığın yerden devam et; arama/boş sayfalar yerine ana sayfa.
+        if let s = UserDefaults.standard.string(forKey: "lastURL"), let u = URL(string: s),
+           u.path.hasPrefix("/watch") { load(u) } else { home() }
     }
 
     func home() { load(AppConfig.homeURL) }

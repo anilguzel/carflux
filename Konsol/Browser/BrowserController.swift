@@ -420,6 +420,11 @@ final class BrowserController: NSObject, ObservableObject {
             if visible.isNull || visible.width < 50 || visible.height < 50 { visible = bounds }
         }
         // Dock şeridi WebKit'in çizmediği alan: kutu en az leftInset'ten başlar.
+        #if DEBUG
+        if let win = webView.window {
+            print("FSBOX bounds=\(bounds) winSafe=\(win.safeAreaInsets) winBounds=\(win.bounds) visible=\(visible) left=\(leftInset)")
+        }
+        #endif
         let minX = max(visible.minX, leftInset)
         let r = CGRect(x: minX, y: visible.minY, width: visible.maxX - minX, height: visible.height)
         return ["x": Double(r.minX - leftInset), "y": Double(r.minY), "w": Double(r.width), "h": Double(r.height),

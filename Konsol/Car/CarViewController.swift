@@ -53,6 +53,7 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         cursorView.layer.borderWidth = 2
         cursorView.isUserInteractionEnabled = false
         cursorView.isHidden = true
+        cursorView.alpha = 0
 
         // Sıra önemli: harita tarayıcının üstünde, bant en üstte.
         [browserContainer, mapView, banner].forEach {
@@ -133,17 +134,18 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
     func moveCursor(dx: CGFloat, dy: CGFloat) {
         guard let p = cursorPoint else { return }
-        setCursor(CGPoint(x: p.x + dx, y: p.y + dy))
+        setCursor(CGPoint(x: p.x + dx, y: p.y + dy), reveal: true)
     }
 
-    private func setCursor(_ p: CGPoint) {
+    private func setCursor(_ p: CGPoint, reveal: Bool = false) {
         let size = browserContainer.bounds.size
         let clamped = CGPoint(x: min(max(0, p.x), max(0, size.width - 1)),
                               y: min(max(0, p.y), max(0, size.height - 1)))
         cursorPoint = clamped
         cursorView.center = clamped
         browserContainer.bringSubviewToFront(cursorView)
-        // İmleç 3 sn hareketsiz kalınca kaybolur, trackpad'e dokununca geri gelir.
+        // İmleç yalnızca trackpad kullanılırken görünür, 3 sn sonra kaybolur.
+        guard reveal else { return }
         cursorView.alpha = 1
         cursorFade?.invalidate()
         cursorFade = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in

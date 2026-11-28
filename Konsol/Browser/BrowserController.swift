@@ -394,50 +394,36 @@ final class BrowserController: NSObject, ObservableObject {
         }
     }
 
+    /// Tam ekran: videonun kutusu araç ekranının gerçekten görünen alanına (dock, çubuklar,
+    /// köşe boşlukları hariç) sayfa içinde yerleştirilir; video bu kutuda orijinal oranıyla ortalanır.
+    /// Yakınlaştırma (transform) kullanılmaz: kırpma ve bulanıklık yok, her çözünürlükte aynı.
     private func updateVideoZoom(animated: Bool) {
-        webView.callAsyncJavaScript("if (window.konsolHide) window.konsolHide(true); return window.konsolVideoRect ? window.konsolVideoRect() : null;",
-                                    arguments: [:], in: nil, in: .page) { [weak self] result in
+        if !webView.transform.isIdentity { webView.transform = .identity }
+        let box = visibleBoxInPage()
+        let js = "if (!window.konsolHide) return false; return window.konsolHide(true, box);"
+        webView.callAsyncJavaScript(js, arguments: ["box": box], in: nil, in: .page) { [weak self] result in
             guard let self, self.videoFullscreen else { return }
-            var target = CGAffineTransform.identity
             var found = false
-            if case .success(let v) = result, let d = v as? [String: Any],
-               let x = d["x"] as? Double, let y = d["y"] as? Double,
-               let w = d["w"] as? Double, let h = d["h"] as? Double, let iw = d["iw"] as? Double, iw > 0 {
-                let size = self.webView.bounds.size
-                let k = self.pageWidth / iw   // CSS px → pt
-                var rect = CGRect(x: x * k + self.leftInset, y: y * k, width: w * k, height: h * k)
-                // Oynatıcı kutusu içindeki gerçek görüntü alanı (kutu 16:9 olsa da video dikey/eski olabilir).
-                if let vw = d["vw"] as? Double, let vh = d["vh"] as? Double, vw > 0, vh > 0 {
-                    let a = vw / vh
-                    if rect.width / rect.height > a {
-                        let cw = rect.height * a
-                        rect = CGRect(x: rect.midX - cw / 2, y: rect.minY, width: cw, height: rect.height)
-                    } else {
-                        let ch = rect.width / a
-                        rect = CGRect(x: rect.minX, y: rect.midY - ch / 2, width: rect.width, height: ch)
-                    }
-                }
-                // Görünen alan: kenar çubuğunun altındaki şerit hariç.
-                let visible = CGRect(x: self.leftInset, y: 0, width: size.width - self.leftInset, height: size.height)
-                // Akıllı doldurma: kırpılacak kısım %15'ten azsa ekranı doldur (siyah şerit yok),
-                // fazlaysa (Shorts, eski 4:3 videolar) videonun tamamını göster.
-                let sFit = min(visible.width / rect.width, visible.height / rect.height)
-                let sFill = max(visible.width / rect.width, visible.height / rect.height)
-                let crop = 1 - sFit / sFill
-                let s = crop <= AppConfig.Video.maxCropToFill ? sFill : sFit
-                let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                // rect merkezini görünen alanın merkezine taşı (dönüşüm görünüm merkezine göre).
-                let t = CGPoint(x: visible.midX - c.x - s * (rect.midX - c.x),
-                                y: visible.midY - c.y - s * (rect.midY - c.y))
-                target = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: t.x, ty: t.y)
-                found = true
-
-            }
-            self.fullscreenHasVideo = found
-            guard target != self.webView.transform else { return }
-            if animated { UIView.animate(withDuration: 0.3) { self.webView.transform = target } }
-            else { self.webView.transform = target }
+            if case .success(let v) = result, let ok = v as? Bool { found = ok }
+            if self.fullscreenHasVideo != found { self.fullscreenHasVideo = found }
         }
+    }
+
+    /// Görünen alan, sayfa (CSS px) koordinatlarında. Sayfa `leftInset` kadar sağa itildiği için
+    /// x bu kadar geri alınır; viewport genişliği pageWidth olduğundan 1 pt = 1 CSS px.
+    private func visibleBoxInPage() -> [String: Double] {
+        let bounds = webView.bounds
+        var visible = bounds
+        if let win = webView.window {
+            let safe = win.bounds.inset(by: win.safeAreaInsets)
+            visible = webView.convert(safe, from: win).intersection(bounds)
+            if visible.isNull || visible.width < 50 || visible.height < 50 { visible = bounds }
+        }
+        // Dock şeridi WebKit'in çizmediği alan: kutu en az leftInset'ten başlar.
+        let minX = max(visible.minX, leftInset)
+        let r = CGRect(x: minX, y: visible.minY, width: visible.maxX - minX, height: visible.height)
+        return ["x": Double(r.minX - leftInset), "y": Double(r.minY), "w": Double(r.width), "h": Double(r.height),
+                "pw": Double(pageWidth)]
     }
 
     /// Ekrandaki bir noktayı (yakınlaştırma uygulanmışsa geri çevirip) sayfa noktasına dönüştürür.

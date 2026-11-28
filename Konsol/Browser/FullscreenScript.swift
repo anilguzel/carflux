@@ -233,11 +233,13 @@ enum FullscreenScript {
         html.konsol-hide body * { transform: none !important; contain: none !important;
           will-change: auto !important; filter: none !important; }
         html.konsol-hide video.konsol-v {
-          position: fixed !important; left: 0 !important; top: 0 !important;
+          position: fixed !important; left: var(--konsol-x, 0px) !important; top: var(--konsol-y, 0px) !important;
           width: var(--konsol-w, 100vw) !important; height: var(--konsol-h, 100vh) !important;
+          right: auto !important; bottom: auto !important; inset: auto !important;
+          left: var(--konsol-x, 0px) !important; top: var(--konsol-y, 0px) !important;
           max-width: none !important; max-height: none !important; margin: 0 !important;
           object-fit: contain !important; background: #000 !important; z-index: 2147483647 !important; }`;
-      window.konsolHide = function (on) {
+      window.konsolHide = function (on, box) {
         let st = document.getElementById('konsol-hide-style');
         if (!st) {
           st = document.createElement('style');
@@ -248,15 +250,19 @@ enum FullscreenScript {
         const h = document.documentElement;
         if (!on) {
           h.classList.remove('konsol-hide');
-          h.style.removeProperty('--konsol-w');
-          h.style.removeProperty('--konsol-h');
+          ['--konsol-x', '--konsol-y', '--konsol-w', '--konsol-h'].forEach(k => h.style.removeProperty(k));
           document.querySelectorAll('video.konsol-v').forEach(v => v.classList.remove('konsol-v'));
           return false;
         }
         const v = pick();
-        // Görünen alanın gerçek boyutu (araç ekranına göre her seferinde yeniden).
-        h.style.setProperty('--konsol-w', window.innerWidth + 'px');
-        h.style.setProperty('--konsol-h', window.innerHeight + 'px');
+        // Görünen alanın gerçek konumu ve boyutu (uygulama her seferinde araç ekranına göre verir).
+        const b = box || { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight, pw: window.innerWidth };
+        // pt → CSS px (sayfa ölçeği 1 değilse de doğru yer).
+        const k = b.pw > 0 ? window.innerWidth / b.pw : 1;
+        h.style.setProperty('--konsol-x', (b.x * k) + 'px');
+        h.style.setProperty('--konsol-y', (b.y * k) + 'px');
+        h.style.setProperty('--konsol-w', (b.w * k) + 'px');
+        h.style.setProperty('--konsol-h', (b.h * k) + 'px');
         document.querySelectorAll('video.konsol-v').forEach(e => { if (e !== v) e.classList.remove('konsol-v'); });
         if (v) v.classList.add('konsol-v');
         h.classList.add('konsol-hide');

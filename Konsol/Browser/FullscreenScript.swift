@@ -43,6 +43,18 @@ enum FullscreenScript {
     private static let source = #"""
     (function () {
       if (window.konsolFS) return;
+      // YouTube izleme sayfasında videoyu sessiz başlatıyor; araçta sesli olmalı.
+      // Ana sayfadaki önizlemelere dokunmuyoruz (yalnızca /watch ve /shorts).
+      const onWatch = () => /^\/(watch|shorts)/.test(location.pathname);
+      document.addEventListener('play', (e) => {
+        const v = e.target;
+        if (v && v.tagName === 'VIDEO' && onWatch() && v.muted) { v.muted = false; v.volume = 1; }
+      }, true);
+      setInterval(() => {
+        if (!onWatch()) return;
+        const v = document.querySelector('video');
+        if (v && !v.paused && v.muted) { v.muted = false; v.volume = 1; }
+      }, 1500);
       const css = `
         html.konsol-fs.konsol-has-v, html.konsol-fs.konsol-has-v body { overflow: hidden !important; background: #000 !important; }
         html.konsol-fs.konsol-has-v body * { visibility: hidden !important; }

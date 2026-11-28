@@ -88,58 +88,27 @@ final class BrowserController: NSObject, ObservableObject {
     func open(url: URL) { load(url) }
 
     /// Görünüm boyutu değişince sayfayı genişliğe sığdır.
+    private var reloadedFor: CGSize = .zero
+
     func fitToWidth() {
-        let sv = webView.scrollView
         let w = webView.bounds.width
         if w > 50 { run("if (window.konsolViewport) window.konsolViewport(w);", args: ["w": Double(w)]) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            guard let self else { return }
-            let sv = self.webView.scrollView
+        // vw/vh birimleri ilk yerleşimdeki boyutta takılı kalıyordu (sayfa sol kenardan taşıyordu).
+        webView.setMinimumViewportInset(.zero, maximumViewportInset: .zero)
+        let sizeNow = webView.bounds.size
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            guard let self, self.webView.bounds.size == sizeNow else { return }
             self.webView.callAsyncJavaScript(
-                "return [innerWidth, document.documentElement.clientWidth, document.documentElement.scrollWidth, scrollX, (document.querySelector('meta[name=viewport]')||{}).content||'-', getComputedStyle(document.documentElement).getPropertyValue('padding-left')].join(' | ')",
+                "return document.querySelector('ytm-pivot-bar-renderer, header') ? Math.round(document.querySelector('ytm-pivot-bar-renderer, header').getBoundingClientRect().width) : innerWidth",
                 arguments: [:], in: nil, in: .page) { r in
-                NSLog("[Konsol] web=%@ zoom=%.2f off=%@ size=%@ inset=%@ js=%@", NSCoder.string(for: self.webView.frame),
-                      sv.zoomScale, NSCoder.string(for: sv.contentOffset), NSCoder.string(for: sv.contentSize),
-                      NSCoder.string(for: sv.adjustedContentInset), String(describing: try? r.get()))
-            }
-        }
-        if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
-        if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
-    }
-
-    /// Sayfadaki YouTube videolarını (başlık + adres) toplar; araçta yerel liste için.
-    func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
-        let js = """
-        const seen = new Set(), long = [], shorts = [];
-        const isJunk = t => !t || t.length < 2 || /^[\\d:\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI)$/i.test(t);
-        for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
-          const href = new URL(a.getAttribute('href'), location.href).href;
-          const isShort = href.includes('/shorts/');
-          const m = href.match(/[?&]v=([\\w-]{11})/) || href.match(/\\/shorts\\/([\\w-]{11})/);
-          if (!m || seen.has(m[1])) continue;
-          const box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-video-card-renderer, ytm-shorts-lockup-view-model, ytm-reel-item-renderer');
-          const head = box && box.querySelector('h3, h4, .media-item-headline, [role="heading"]');
-          let title = head ? head.innerText.trim() : '';
-          if (isJunk(title)) title = (a.getAttribute('aria-label') || a.title || '').trim();
-          if (isJunk(title)) title = (a.innerText || '').split('\\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
-          if (isJunk(title)) continue;
-          seen.add(m[1]);
-          (isShort ? shorts : long).push({id: m[1], title: title.slice(0, 120), url: href});
-        }
-        // Araç ekranı yatay: önce normal videolar, Shorts en sonda.
-        const out = long.concat(shorts).slice(0, 30);
-        return out;
-        """
-        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
-            var videos: [WebVideo] = []
-            if case .success(let value) = result, let rows = value as? [[String: Any]] {
-                videos = rows.compactMap { r in
-                    guard let id = r["id"] as? String, let t = r["title"] as? String,
-                          let s = r["url"] as? String, let u = URL(string: s) else { return nil }
-                    return WebVideo(id: id, title: t, url: u)
+                guard let w = (try? r.get()) as? Double else { return }
+                NSLog("[Konsol] bar=%.0f view=%.0f", w, sizeNow.width)
+                // Hâlâ taşıyorsa ve video oynamıyorsa sayfayı yeni boyutla yeniden yükle.
+                if w > sizeNow.width + 4 && !self.videoFullscreen && self.reloadedFor != sizeNow {
+                    self.reloadedFor = sizeNow
+                    self.webView.reload()
                 }
             }
-            DispatchQueue.main.async { done(videos) }
         }
     }
 

@@ -106,6 +106,12 @@ final class BrowserController: NSObject, ObservableObject {
                 arguments: [:], in: nil, in: .page) { r in
                 guard let w = (try? r.get()) as? Double else { return }
                 NSLog("[Konsol] bar=%.0f view=%.0f", w, sizeNow.width)
+                self.webView.callAsyncJavaScript(
+                    "const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:env(safe-area-inset-left);height:1px';document.body.appendChild(d);const e=d.offsetWidth;d.remove();const h=document.querySelector('ytm-pivot-bar-renderer, header');return [e, visualViewport.offsetLeft, visualViewport.pageLeft, visualViewport.width, visualViewport.scale, h?Math.round(h.getBoundingClientRect().left):-1].join(' | ')",
+                    arguments: [:], in: nil, in: .page) { r2 in
+                    NSLog("[Konsol] env/vv=%@ contentView=%@", String(describing: try? r2.get()),
+                          NSCoder.string(for: self.webView.scrollView.subviews.first?.frame ?? .zero))
+                }
                 // Hâlâ taşıyorsa ve video oynamıyorsa sayfayı yeni boyutla yeniden yükle.
                 if w > sizeNow.width + 4 && !self.videoFullscreen && self.reloadedFor != sizeNow {
                     self.reloadedFor = sizeNow

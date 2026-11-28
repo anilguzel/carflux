@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import MediaPlayer
 import Combine
 
 /// Araç ekranındaki tarayıcı. Telefon kumandası tüm komutları buradan verir.
@@ -42,6 +43,7 @@ final class BrowserController: NSObject, ObservableObject {
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
         stateTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.pollState() }
+        setupRemoteCommands()
         webView.navigationDelegate = self
         // CarPlay güvenli alan boşlukları sayfayı kaydırıp kesiyordu.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
@@ -202,12 +204,54 @@ final class BrowserController: NSObject, ObservableObject {
 
     private func pollState() {
         webView.callAsyncJavaScript(
-            "const v = document.querySelector('video'); return v ? [v.muted || v.volume === 0, !v.paused] : [false, false];",
+            "const v = document.querySelector('video'); return v ? [v.muted || v.volume === 0 ? 1 : 0, v.paused ? 0 : 1, v.currentTime || 0, isFinite(v.duration) ? v.duration : 0] : [0, 0, 0, 0];",
             arguments: [:], in: nil, in: .page) { [weak self] r in
-            guard let self, case .success(let any) = r, let a = any as? [Bool], a.count == 2 else { return }
-            if self.isMuted != a[0] { self.isMuted = a[0] }
-            if self.isPlaying != a[1] { self.isPlaying = a[1] }
+            guard let self, case .success(let any) = r, let a = any as? [Double], a.count == 4 else { return }
+            let muted = a[0] > 0, playing = a[1] > 0
+            if self.isMuted != muted { self.isMuted = muted }
+            if self.isPlaying != playing { self.isPlaying = playing }
+            self.updateNowPlaying(elapsed: a[2], duration: a[3])
         }
+    }
+
+    // MARK: Direksiyon tuşları ve CarPlay "Şimdi Çalıyor"
+
+    private func setupRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in self?.playPause(); return .success }
+        c.playCommand.addTarget { [weak self] _ in
+            self?.run("const v = document.querySelector('video'); if (v) { v.muted = false; v.play(); }"); return .success
+        }
+        c.pauseCommand.addTarget { [weak self] _ in
+            self?.run("const v = document.querySelector('video'); if (v) v.pause();"); return .success
+        }
+        c.skipForwardCommand.preferredIntervals = [10]
+        c.skipBackwardCommand.preferredIntervals = [10]
+        c.skipForwardCommand.addTarget { [weak self] _ in self?.seek(by: 10); return .success }
+        c.skipBackwardCommand.addTarget { [weak self] _ in self?.seek(by: -10); return .success }
+        // Direksiyondaki "sonraki" tuşu: YouTube'daki sıradaki videoya geç.
+        c.nextTrackCommand.addTarget { [weak self] _ in
+            self?.run("""
+            const b = document.querySelector('.ytp-next-button, button[aria-label*="Next"], button[aria-label*="Sonraki"]');
+            if (b) { b.click(); return; }
+            const a = document.querySelector('a[href*="/watch?v="]:not([href*="' + location.search + '"])');
+            if (a) location.href = a.href;
+            """)
+            return .success
+        }
+        c.previousTrackCommand.addTarget { [weak self] _ in self?.back(); return .success }
+    }
+
+    private func updateNowPlaying(elapsed: Double, duration: Double) {
+        guard !title.isEmpty else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title.replacingOccurrences(of: " - YouTube", with: ""),
+            MPMediaItemPropertyArtist: "Konsol",
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
+        if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     func unmute() {

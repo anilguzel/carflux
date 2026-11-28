@@ -244,7 +244,11 @@ extension CarSession {
     private func play(_ v: WebVideo) {
         browser.open(url: v.url)
         mode = .browser
-        browser.setFullscreen(true)
+        // Sayfa ve oynatıcı yüklenince YouTube'un kendi tam ekranını tetikle.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, !self.browser.videoFullscreen else { return }
+            self.browser.toggleFullscreen()
+        }
     }
 
     private func loadThumbnail(_ v: WebVideo, into item: CPListItem) {

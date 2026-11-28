@@ -38,6 +38,8 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = false
+        // YouTube'un kendi tam ekran düğmesi çalışsın (öğe tam ekranı, iOS 16.4+).
+        if #available(iOS 16.4, *) { cfg.preferences.isElementFullscreenEnabled = true }
         cfg.userContentController.addUserScript(FullscreenScript.userScript)
         cfg.userContentController.addUserScript(FullscreenScript.viewportScript)
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
@@ -205,9 +207,14 @@ final class BrowserController: NSObject, ObservableObject {
 
     private func pollState() {
         webView.callAsyncJavaScript(
-            "const v = document.querySelector('video'); return v ? [v.muted || v.volume === 0 ? 1 : 0, v.paused ? 0 : 1, v.currentTime || 0, isFinite(v.duration) ? v.duration : 0] : [0, 0, 0, 0];",
+            "const v = document.querySelector('video'); const fs = (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; return v ? [v.muted || v.volume === 0 ? 1 : 0, v.paused ? 0 : 1, v.currentTime || 0, isFinite(v.duration) ? v.duration : 0, fs] : [0, 0, 0, 0, fs];",
             arguments: [:], in: nil, in: .page) { [weak self] r in
-            guard let self, case .success(let any) = r, let a = any as? [Double], a.count == 4 else { return }
+            guard let self, case .success(let any) = r, let a = any as? [Double], a.count == 5 else { return }
+            // Kullanıcı YouTube'un kendi düğmesiyle tam ekrandan çıktıysa durumu eşitle.
+            if self.nativeFullscreen && a[4] == 0 && self.videoFullscreen {
+                self.nativeFullscreen = false
+                self.setFullscreen(false)
+            }
             let muted = a[0] > 0, playing = a[1] > 0
             if self.isMuted != muted { self.isMuted = muted }
             if self.isPlaying != playing { self.isPlaying = playing }
@@ -314,14 +321,60 @@ final class BrowserController: NSObject, ObservableObject {
 
     // MARK: Tam ekran video
 
-    func toggleFullscreen() { setFullscreen(!videoFullscreen) }
+    /// Araçtaki/telefondaki tam ekran düğmesi: önce YouTube oynatıcısının kendi tam ekran
+    /// düğmesine basar (sağ alttaki). Oynatıcı tam ekrana geçemezse yerel yakınlaştırmaya düşer.
+    func toggleFullscreen() {
+        let on = !videoFullscreen
+        webView.callAsyncJavaScript("""
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!on) {
+          if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return 'exited'; }
+          return 'none';
+        }
+        if (fsEl) return 'already';
+        const btn = document.querySelector('.ytp-fullscreen-button, button.fullscreen-icon, .fullscreen-icon, button[aria-label*="ull screen"], button[aria-label*="am ekran"]');
+        if (btn) { btn.click(); return 'button'; }
+        const box = document.querySelector('#player-container-id, #movie_player, .html5-video-player');
+        if (box && (box.requestFullscreen || box.webkitRequestFullscreen)) {
+          (box.requestFullscreen || box.webkitRequestFullscreen).call(box); return 'element';
+        }
+        return 'none';
+        """, arguments: ["on": on], in: nil, in: .page) { [weak self] result in
+            guard let self else { return }
+            let how = (try? result.get()) as? String ?? "none"
+            if on {
+                // YouTube tam ekrana geçtiyse doğrula; geçmediyse yerel yakınlaştırma.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    self.webView.callAsyncJavaScript(
+                        "return !!(document.fullscreenElement || document.webkitFullscreenElement);",
+                        arguments: [:], in: nil, in: .page) { r in
+                        let native = ((try? r.get()) as? Bool) ?? false
+                        self.nativeFullscreen = native
+                        self.setFullscreen(true, useZoom: !native)
+                    }
+                }
+                _ = how
+            } else {
+                self.nativeFullscreen = false
+                self.setFullscreen(false)
+            }
+        }
+    }
+
+    /// YouTube'un kendi tam ekranı mı kullanılıyor (yoksa yerel yakınlaştırma mı).
+    private(set) var nativeFullscreen = false
 
     /// Tam ekran: sayfanın CSS'ine dokunmadan, web görünümünü yerel olarak videoya yakınlaştırır.
     /// Video konumu saniyede bir yeniden ölçülür (sayfa kayarsa ya da video değişirse takip eder).
-    func setFullscreen(_ on: Bool) {
+    func setFullscreen(_ on: Bool, useZoom: Bool = true) {
         videoFullscreen = on
         zoomTimer?.invalidate()
         zoomTimer = nil
+        if on && !useZoom {
+            fullscreenHasVideo = true
+            webView.transform = .identity
+            return
+        }
         if on {
             updateVideoZoom(animated: true)
             zoomTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in

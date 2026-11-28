@@ -216,10 +216,13 @@ final class CarSession: NSObject, ObservableObject {
         // TV'nin yanında yalnızca gerektiğinde: Bitir (navigasyonda) ya da Park halindeyim.
         // Açık bölümün simgesi dolu, diğerleri boş. Harita kaydırma parmakla; "Ara" sağ alttaki ilk düğme.
         func modeButton(_ m: CarMode) -> CPBarButton {
-            CPBarButton(image: modeImage(m, selected: mode == m)) { [weak self] _ in
+            let b = CPBarButton(image: modeImage(m, selected: mode == m)) { [weak self] _ in
                 guard let self, self.mode != m else { return }
                 self.switchMode(to: m)
             }
+            // Açık bölüm: açık mavi zemin + kalın simge. Diğerleri: zeminsiz.
+            b.buttonStyle = mode == m ? .rounded : .none
+            return b
         }
         map.leadingNavigationBarButtons = [modeButton(.map), modeButton(.browser)]
         updateMapButtons()

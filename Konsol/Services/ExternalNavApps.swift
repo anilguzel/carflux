@@ -61,8 +61,9 @@ extension NavigationManager {
     func handOff(_ item: MKMapItem, to app: ExternalNavApp) {
         if isNavigating { stop() }
         guard let url = app.directionsURL(to: item) else { return }
-        CarSession.shared.openOnCar(url) { opened in
-            guard !opened else { return }
+        CarSession.shared.openOnCar(url) { _ in
+            // Rotayı telefonda da başlat: araçta uygulama açılamasa bile navigasyon
+            // telefonda başlar ve harita uygulaması kendini CarPlay'e yansıtır.
             if app == .appleMaps {
                 item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
             } else {

@@ -173,7 +173,7 @@ final class CarSession: NSObject, ObservableObject {
         if canConfirmPark {
             return "Araç durdu. Görüntü için üstteki \"Park halindeyim\" butonuna bas" + title
         }
-        return "Görüntü park halindeyken açılır, ses devam ediyor" + title
+        return "🔊 Sürüşte yalnızca ses" + title
     }
 
     /// Tam ekran video: çubuklar birkaç saniye sonra kendiliğinden gizlenir,

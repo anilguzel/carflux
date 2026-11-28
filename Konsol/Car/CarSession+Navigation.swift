@@ -129,7 +129,12 @@ extension CarSession {
             ]
         } else if mode == .browser {
             // Görüntü kapalı (sürüş): yalnızca ses kontrolü
-            map.mapButtons = [mapButton("playpause.fill") { [weak self] in self?.browser.playPause() }]
+            map.mapButtons = [
+                mapButton("playpause.fill") { [weak self] in self?.browser.playPause() },
+                mapButton("plus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: true) },
+                mapButton("minus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: false) },
+                mapButton("location.fill") { [weak self] in self?.carVC?.recenter() },
+            ]
         } else {
             map.mapButtons = [
                 mapButton("plus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: true) },

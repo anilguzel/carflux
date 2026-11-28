@@ -305,7 +305,14 @@ final class CarSession: NSObject, ObservableObject {
         mode = m
         // YouTube'da liste otomatik açılmaz; sayfa olduğu gibi gelir (liste sağdaki düğmede).
         // TV'de hiç kanal açılmamışsa boş ekran yerine kanal listesi gelir.
-        if m == .tv && videoAllowed && TVPlayer.shared.channel == nil { showChannelList() }
+        // Üst çubuk yeniden kurulurken şablon eklemek sessizce düşebiliyor; kısa bekle.
+        if m == .tv && videoAllowed && TVPlayer.shared.channel == nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                guard let self, self.mode == .tv, TVPlayer.shared.channel == nil,
+                      (self.interfaceController?.templates.count ?? 0) <= 1 else { return }
+                self.showChannelList()
+            }
+        }
     }
 
     func interfaceControllerPopToRoot() {

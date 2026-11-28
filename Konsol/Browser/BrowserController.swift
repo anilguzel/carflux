@@ -226,7 +226,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// (telefondaki liste boş kalır). Bu durumda telefon penceresinin arkasına görünmez olarak koyulur;
     /// araç bağlanınca araç ekranına taşınır.
     func parkOnPhoneIfNeeded() {
-        guard webView.window == nil,
+        // Araç görünümüne eklenmişse (pencereye henüz bağlanmamış olsa bile) dokunma.
+        guard webView.superview == nil,
               let win = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.session.role == .windowApplication })?
@@ -239,6 +240,7 @@ final class BrowserController: NSObject, ObservableObject {
         webView.alpha = 0.01
         webView.isUserInteractionEnabled = false
         win.insertSubview(webView, at: 0)
+        win.sendSubviewToBack(webView)
     }
 
     func pause() { run("const v = document.querySelector('video'); if (v) v.pause();") }
@@ -561,8 +563,29 @@ extension BrowserController: WKNavigationDelegate {
 
     /// Yeni sayfa yüklenince tam ekran açıksa yeniden uygula.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        dismissConsent()
         fitToWidth()
         if videoFullscreen { setFullscreen(true) }
+    }
+}
+
+extension BrowserController {
+    /// Yeni kurulumda YouTube/Google çerez onayı sayfası listeyi boş bırakıyordu.
+    /// Gizlilik dostu seçenek ("Tümünü reddet") seçilir; YouTube normal açılır.
+    func dismissConsent() {
+        let js = """
+        (function(){
+          const tryIt = () => {
+            const btns = [...document.querySelectorAll('button, [role=button], input[type=submit]')];
+            const rx = /(t\u00fcm\u00fcn\u00fc reddet|reject all|alle ablehnen|tout refuser)/i;
+            const b = btns.find(x => rx.test((x.innerText || x.value || x.getAttribute('aria-label') || '').trim()));
+            if (b) { b.click(); return true; }
+            return false;
+          };
+          if (!tryIt()) { let n = 0; const t = setInterval(() => { if (tryIt() || ++n > 10) clearInterval(t); }, 500); }
+        })();
+        """
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 }
 

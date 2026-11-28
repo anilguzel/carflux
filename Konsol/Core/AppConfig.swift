@@ -28,7 +28,7 @@ enum AppConfig {
 
     enum Video {
         /// Tam ekranda bu orandan az kırpılacaksa ekranı doldur; fazlaysa sığdır.
-        static let maxCropToFill: CGFloat = 0.15
+        static let maxCropToFill: CGFloat = 0.2
     }
 
     enum Trackpad {

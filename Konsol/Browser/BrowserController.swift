@@ -577,7 +577,7 @@ extension BrowserController {
         (function(){
           const tryIt = () => {
             const btns = [...document.querySelectorAll('button, [role=button], input[type=submit]')];
-            const rx = /(t\u00fcm\u00fcn\u00fc reddet|reject all|alle ablehnen|tout refuser)/i;
+            const rx = /(tümünü reddet|reject all|alle ablehnen|tout refuser)/i;
             const b = btns.find(x => rx.test((x.innerText || x.value || x.getAttribute('aria-label') || '').trim()));
             if (b) { b.click(); return true; }
             return false;

@@ -60,6 +60,9 @@ final class CarSession: NSObject, ObservableObject {
     var currentManeuver: CPManeuver?
 
     private var bag = Set<AnyCancellable>()
+    private var modeButtons: [CarMode: CPBarButton] = [:]
+    private var contextButton: CPBarButton?
+    private var lastContextKey = "-"
 
     override init() {
         super.init()
@@ -126,6 +129,9 @@ final class CarSession: NSObject, ObservableObject {
 
     func detach() {
         browser.webView.removeFromSuperview()
+        modeButtons = [:]
+        contextButton = nil
+        lastContextKey = "-"
         carScene = nil
         carVC = nil
         mapTemplate = nil
@@ -215,25 +221,44 @@ final class CarSession: NSObject, ObservableObject {
         // Sol: Harita, YouTube   Sağ (en sağda): TV.
         // TV'nin yanında yalnızca gerektiğinde: Bitir (navigasyonda) ya da Park halindeyim.
         // Açık bölümün simgesi dolu, diğerleri boş. Harita kaydırma parmakla; "Ara" sağ alttaki ilk düğme.
-        func modeButton(_ m: CarMode) -> CPBarButton {
-            let b = CPBarButton(image: modeImage(m, selected: mode == m)) { [weak self] _ in
-                guard let self, self.mode != m else { return }
-                self.switchMode(to: m)
-            }
-            // Açık bölüm: açık mavi zemin + kalın simge. Diğerleri: zeminsiz.
+        // Bölüm düğmeleri bir kez yaratılır, sonra yalnızca görünüşü güncellenir.
+        // Her seferinde yeniden yaratmak CarPlay'in odağını ilk düğmeye (Harita) atıyordu.
+        for m in CarMode.allCases {
+            let b = modeButtons[m] ?? {
+                let nb = CPBarButton(image: modeImage(m, selected: false)) { [weak self] _ in
+                    guard let self, self.mode != m else { return }
+                    self.switchMode(to: m)
+                }
+                modeButtons[m] = nb
+                return nb
+            }()
+            // Açık bölüm: açık mavi zemin + kalın simge. Diğerleri: zeminsiz, ince.
+            b.image = modeImage(m, selected: mode == m)
             b.buttonStyle = mode == m ? .rounded : .none
-            return b
         }
-        map.leadingNavigationBarButtons = [modeButton(.map), modeButton(.browser)]
+        let leading = [modeButtons[.map]!, modeButtons[.browser]!]
+        if map.leadingNavigationBarButtons != leading { map.leadingNavigationBarButtons = leading }
         updateMapButtons()
 
-        var trailing = [modeButton(.tv)]
+        var trailing = [modeButtons[.tv]!]
+        let contextKey: String
         if NavigationManager.shared.isNavigating {
-            trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+            contextKey = "bitir"
         } else if mode != .map && canConfirmPark {
-            trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })
+            contextKey = "park"
+        } else {
+            contextKey = ""
         }
-        map.trailingNavigationBarButtons = trailing
+        if contextKey != lastContextKey || contextButton == nil {
+            lastContextKey = contextKey
+            switch contextKey {
+            case "bitir": contextButton = CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() }
+            case "park": contextButton = CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }
+            default: contextButton = nil
+            }
+        }
+        if let c = contextButton { trailing.append(c) }
+        if map.trailingNavigationBarButtons != trailing { map.trailingNavigationBarButtons = trailing }
     }
 
     private func modeImage(_ m: CarMode, selected: Bool) -> UIImage {

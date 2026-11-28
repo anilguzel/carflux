@@ -113,7 +113,6 @@ struct GoogleSignInSheet: View {
 struct OnboardingView: View {
     @AppStorage("onboarded") private var onboarded = false
     @AppStorage(NavPreference.key) private var navPref = NavPreference.ask.rawValue
-    @AppStorage(NavigationManager.voiceKey) private var navVoice = false
     @ObservedObject private var account = GoogleAccount.shared
     @ObservedObject private var location = LocationService.shared
     @State private var step = 0
@@ -210,6 +209,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("onboarded") private var onboarded = true
     @AppStorage(NavPreference.key) private var navPref = NavPreference.ask.rawValue
+    @AppStorage(NavigationManager.voiceKey) private var navVoice = false
     @ObservedObject private var account = GoogleAccount.shared
     @State private var showSignIn = false
 

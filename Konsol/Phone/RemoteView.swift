@@ -6,7 +6,7 @@ struct RemoteView: View {
     @State private var query = ""
     @State private var typed = ""
 
-    private var browser: BrowserController { car.browser }
+    @ObservedObject private var browser = CarSession.shared.browser
 
     var body: some View {
         VStack(spacing: 12) {
@@ -31,7 +31,7 @@ struct RemoteView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .overlay(alignment: .bottom) {
                     Text(car.videoAllowed && car.mode == .browser
-                         ? "1 parmak: imleç • dokun: tıkla • 2 parmak: kaydır"
+                         ? "Sürükle: imleç • dokun: tıkla • sağ şerit: kaydır"
                          : "Trackpad görüntü açıkken çalışır")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -77,6 +77,9 @@ struct RemoteView: View {
             IconButton("gobackward.10") { browser.seek(by: -10) }
             IconButton("playpause.fill") { browser.playPause() }
             IconButton("goforward.10") { browser.seek(by: 10) }
+            IconButton(browser.videoFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
+                browser.toggleFullscreen()
+            }
             IconButton("house") { browser.home(); car.mode = .browser }
         }
     }

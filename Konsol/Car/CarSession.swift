@@ -62,6 +62,12 @@ final class CarSession: NSObject, ObservableObject {
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
 
+        browser.$videoFullscreen
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.rebuildButtons() }
+            .store(in: &bag)
+
         browser.$title
             .removeDuplicates()
             .receive(on: RunLoop.main)
@@ -137,8 +143,8 @@ final class CarSession: NSObject, ObservableObject {
     }
 
     func scroll(dy: CGFloat) {
-        guard pointerActive else { return }
-        browser.scroll(by: dy)
+        guard pointerActive, let p = carVC?.cursorPoint else { return }
+        browser.scroll(by: dy, at: p)
     }
 
     // MARK: Görünüm
@@ -172,6 +178,12 @@ final class CarSession: NSObject, ObservableObject {
         var trailing: [CPBarButton] = []
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+        }
+        if mode == .browser && videoAllowed {
+            let fs = browser.videoFullscreen
+            trailing.append(CPBarButton(title: fs ? "Küçült" : "Tam ekran") { [weak self] _ in
+                self?.browser.toggleFullscreen()
+            })
         }
         if mode == .browser && canConfirmPark {
             trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })

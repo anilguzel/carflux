@@ -5,6 +5,7 @@ import Combine
 /// Araç ekranındaki tarayıcı. Telefon kumandası tüm komutları buradan verir.
 final class BrowserController: NSObject, ObservableObject {
     @Published private(set) var title = ""
+    @Published private(set) var videoFullscreen = false
 
     let webView: WKWebView
     private var loadedOnce = false
@@ -15,8 +16,10 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = false
+        cfg.userContentController.addUserScript(FullscreenScript.userScript)
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
+        webView.navigationDelegate = self
         titleObservation = webView.observe(\.title) { [weak self] wv, _ in
             DispatchQueue.main.async { self?.title = wv.title ?? "" }
         }
@@ -87,11 +90,31 @@ final class BrowserController: NSObject, ObservableObject {
         """, args: ["x": Double(point.x), "y": Double(point.y), "vw": Double(max(1, webView.bounds.width))])
     }
 
-    func scroll(by dy: CGFloat) {
-        let sv = webView.scrollView
-        let maxY = max(0, sv.contentSize.height - sv.bounds.height)
-        let y = min(max(0, sv.contentOffset.y + dy), maxY)
-        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: y), animated: false)
+    /// İmlecin altındaki kaydırılabilir alanı kaydırır (yoksa sayfanın kendisini).
+    /// Sitelerin çoğu iç kaydırma kutusu kullandığı için yerel scrollView yetmiyor.
+    func scroll(by dy: CGFloat, at point: CGPoint) {
+        run("""
+        const r = window.innerWidth / vw;
+        let el = document.elementFromPoint(x * r, y * r);
+        while (el && el !== document.body && el !== document.documentElement) {
+          const s = getComputedStyle(el);
+          if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) break;
+          el = el.parentElement;
+        }
+        const target = (el && el !== document.body && el !== document.documentElement)
+          ? el : (document.scrollingElement || document.documentElement);
+        target.scrollBy(0, dy * r);
+        """, args: ["x": Double(point.x), "y": Double(point.y), "dy": Double(dy),
+                    "vw": Double(max(1, webView.bounds.width))])
+    }
+
+    // MARK: Tam ekran video
+
+    func toggleFullscreen() { setFullscreen(!videoFullscreen) }
+
+    func setFullscreen(_ on: Bool) {
+        videoFullscreen = on
+        run("if (window.konsolFS) window.konsolFS(on);", args: ["on": on])
     }
 
     // MARK: Klavye
@@ -132,5 +155,12 @@ final class BrowserController: NSObject, ObservableObject {
 
     private func run(_ body: String, args: [String: Any] = [:]) {
         webView.callAsyncJavaScript(body, arguments: args, in: nil, in: .page, completionHandler: nil)
+    }
+}
+
+extension BrowserController: WKNavigationDelegate {
+    /// Yeni sayfa yüklenince tam ekran açıksa yeniden uygula.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if videoFullscreen { setFullscreen(true) }
     }
 }

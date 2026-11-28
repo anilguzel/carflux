@@ -1,10 +1,12 @@
 import SwiftUI
 import MapKit
 
-/// Telefondan hedef arama, rota seçme ve navigasyonu yönetme.
+/// Telefondan hedef arama, uygulama seçme, rota seçme ve navigasyonu yönetme.
 struct NavView: View {
     @ObservedObject private var nav = NavigationManager.shared
     @State private var query = ""
+    @State private var picked: MKMapItem?
+    @State private var apps: [ExternalNavApp] = []
 
     var body: some View {
         NavigationStack {
@@ -32,7 +34,10 @@ struct NavView: View {
 
                 Section("Sonuçlar") {
                     ForEach(nav.results, id: \.self) { item in
-                        Button { nav.preview(item) } label: {
+                        Button {
+                            apps = ExternalNavApp.installed
+                            picked = item
+                        } label: {
                             VStack(alignment: .leading) {
                                 Text(item.name ?? "-")
                                 Text(item.placemark.title ?? "")
@@ -46,6 +51,18 @@ struct NavView: View {
             .searchable(text: $query, prompt: "Adres veya yer ara")
             .onSubmit(of: .search) { nav.search(query) }
             .navigationTitle("Navigasyon")
+            .confirmationDialog("Hangi uygulamayla gidelim?",
+                                isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
+                                titleVisibility: .visible,
+                                presenting: picked) { item in
+                Button("Konsol (araç ekranında)") { nav.preview(item) }
+                ForEach(apps) { app in
+                    Button(app.title) { nav.handOff(item, to: app) }
+                }
+                Button("Vazgeç", role: .cancel) {}
+            } message: { item in
+                Text(item.name ?? "")
+            }
         }
     }
 }

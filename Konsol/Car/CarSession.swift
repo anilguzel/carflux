@@ -25,6 +25,7 @@ final class CarSession: NSObject, ObservableObject {
 
     private(set) weak var carVC: CarViewController?
     private(set) weak var mapTemplate: CPMapTemplate?
+    private(set) weak var carScene: CPTemplateApplicationScene?
 
     // Navigasyon (CarSession+Navigation.swift)
     var currentTrip: CPTrip?
@@ -59,7 +60,8 @@ final class CarSession: NSObject, ObservableObject {
 
     // MARK: Bağlantı
 
-    func attach(carVC vc: CarViewController, mapTemplate map: CPMapTemplate) {
+    func attach(scene: CPTemplateApplicationScene, carVC vc: CarViewController, mapTemplate map: CPMapTemplate) {
+        carScene = scene
         carVC = vc
         mapTemplate = map
         map.mapDelegate = self
@@ -77,12 +79,23 @@ final class CarSession: NSObject, ObservableObject {
 
     func detach() {
         browser.webView.removeFromSuperview()
+        carScene = nil
         carVC = nil
         mapTemplate = nil
         navSession = nil
         currentManeuver = nil
         currentTrip = nil
         carConnected = false
+    }
+
+    // MARK: Diğer uygulamalar
+
+    /// URL'yi araç ekranı üzerinden açmayı dener (örn. Google Maps'in CarPlay arayüzü).
+    func openOnCar(_ url: URL, completion: @escaping (Bool) -> Void) {
+        guard let scene = carScene else { completion(false); return }
+        scene.open(url, options: nil) { ok in
+            DispatchQueue.main.async { completion(ok) }
+        }
     }
 
     // MARK: Park

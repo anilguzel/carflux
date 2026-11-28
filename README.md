@@ -9,6 +9,7 @@ CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, d
   - Araç en az 10 sn durmuş olmalı ve "Park halindeyim" onayı verilmeli (araç ekranındaki ya da telefondaki buton).
   - Hız ~5 km/s'yi geçtiği an görüntü kapanır, harita gelir, **ses kesintisiz devam eder**. Tekrar durunca yeniden onay gerekir.
   - Emin olunamayan her durumda (GPS yok veya zayıf, izin yok, veri eski) araç hareket halinde sayılır.
+- **Harita uygulaması seçimi:** Telefonda bir yer seçince sorar: Konsol (araç ekranı), Apple Haritalar, Google Maps, Waze, Yandex (yalnızca kurulu olanlar listelenir). CarPlay bağlıysa seçilen uygulama araç ekranında açılmaya çalışılır, olmazsa telefonda açılır.
 - **Telefon = kumanda:** Trackpad (1 parmak imleç, dokunma tıklama, 2 parmak kaydırma), arama/adres çubuğu, geri/ileri, ±10 sn, oynat/durdur, araç ekranına yazı yazma.
 
 ## 1. Apple tarafı (bir kerelik)

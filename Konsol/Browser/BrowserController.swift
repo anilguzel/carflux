@@ -26,6 +26,7 @@ final class BrowserController: NSObject, ObservableObject {
     private var loadedOnce = false
     private var titleObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
+    private var offsetObservation: NSKeyValueObservation?
 
     override init() {
         let cfg = WKWebViewConfiguration()
@@ -39,6 +40,12 @@ final class BrowserController: NSObject, ObservableObject {
         // CarPlay güvenli alan boşlukları sayfayı kaydırıp kesiyordu.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.contentInset = .zero
+        webView.scrollView.showsHorizontalScrollIndicator = false
+        webView.scrollView.bouncesZoom = false
+        // Sayfa yatayda kaymasın (sol kenar kesiliyordu).
+        offsetObservation = webView.scrollView.observe(\.contentOffset) { sv, _ in
+            if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
+        }
         webView.isOpaque = false
         webView.backgroundColor = .black
         urlObservation = webView.observe(\.url) { wv, _ in
@@ -78,6 +85,13 @@ final class BrowserController: NSObject, ObservableObject {
     }
 
     func open(url: URL) { load(url) }
+
+    /// Görünüm boyutu değişince sayfayı genişliğe sığdır.
+    func fitToWidth() {
+        let sv = webView.scrollView
+        if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
+        if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
+    }
 
     /// Sayfadaki YouTube videolarını (başlık + adres) toplar; araçta yerel liste için.
     func listVideos(_ done: @escaping ([WebVideo]) -> Void) {

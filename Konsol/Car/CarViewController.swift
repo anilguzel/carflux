@@ -16,6 +16,7 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
     private var safeConstraints: [NSLayoutConstraint] = []
     private var fullConstraints: [NSLayoutConstraint] = []
     private var fullBleed = false
+    private var lastBrowserSize: CGSize = .zero
 
     /// Tam ekran videoda tarayıcı, çubukların altına da uzanarak tüm ekranı kullanır.
     func setFullBleed(_ on: Bool) {
@@ -94,6 +95,10 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         // İlk yerleşimde ortala; boyut değişirse ekranda tut.
         let p = cursorPoint ?? CGPoint(x: size.width / 2, y: size.height / 2)
         setCursor(p)
+        if size != lastBrowserSize {
+            lastBrowserSize = size
+            DispatchQueue.main.async { CarSession.shared.browser.fitToWidth() }
+        }
     }
 
     func host(webView: UIView) {

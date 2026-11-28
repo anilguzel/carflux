@@ -40,7 +40,8 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.allowsPictureInPictureMediaPlayback = false
         // YouTube'un kendi tam ekran düğmesi çalışsın (öğe tam ekranı, iOS 16.4+).
         if #available(iOS 16.4, *) { cfg.preferences.isElementFullscreenEnabled = true }
-        cfg.userContentController.addUserScript(FullscreenScript.fullscreenPolyfill)
+        // Not: YouTube'un kendi tam ekranını sayfa içinde karşılama denemesi (fullscreenPolyfill)
+        // simülatörde siyah ekran verdi; araçta kanıtlanmış yöntem (gizle + yerel büyütme) kullanılıyor.
         cfg.userContentController.addUserScript(FullscreenScript.userScript)
         cfg.userContentController.addUserScript(FullscreenScript.viewportScript)
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
@@ -327,15 +328,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// (Tam ekran isteği sayfa içinde karşılanıp araç ekranına uyarlanıyor; bkz. FullscreenScript.)
     /// YouTube hiç yanıt vermezse yerel yakınlaştırmaya düşer.
     func toggleFullscreen() {
-        let on = !videoFullscreen
-        if !on && !nativeFullscreen { setFullscreen(false); return }
-        if !on { run("if (document.exitFullscreen) document.exitFullscreen();"); setFullscreen(false); return }
-        webView.callAsyncJavaScript("return window.konsolYTFullscreen ? await window.konsolYTFullscreen(on) : 'none';",
-                                    arguments: ["on": on], in: nil, in: .page) { [weak self] r in
-            guard let self else { return }
-            let how = ((try? r.get()) as? String) ?? "none"
-            if on && how == "none" { self.setFullscreen(true) }   // YouTube yanıt vermezse yine de büyüt
-        }
+        nativeFullscreen = false
+        setFullscreen(!videoFullscreen)
     }
 
     /// Sayfadaki tam ekran durumu değişti (YouTube'un kendi düğmesiyle de olabilir).

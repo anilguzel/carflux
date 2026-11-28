@@ -10,14 +10,14 @@ struct TrackpadView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIView {
         let v = UIView()
-        v.backgroundColor = .secondarySystemBackground
+        v.backgroundColor = UIColor(white: 0.14, alpha: 1)
 
         let strip = UIView()
-        strip.backgroundColor = .tertiarySystemFill
+        strip.backgroundColor = UIColor(white: 0.2, alpha: 1)
         strip.isUserInteractionEnabled = false
         strip.translatesAutoresizingMaskIntoConstraints = false
         let icon = UIImageView(image: UIImage(systemName: "arrow.up.and.down"))
-        icon.tintColor = .secondaryLabel
+        icon.tintColor = UIColor(white: 0.55, alpha: 1)
         icon.translatesAutoresizingMaskIntoConstraints = false
         strip.addSubview(icon)
         v.addSubview(strip)

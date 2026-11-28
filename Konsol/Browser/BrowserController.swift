@@ -207,7 +207,10 @@ final class BrowserController: NSObject, ObservableObject {
 
     // MARK: Medya
 
+    func pause() { run("const v = document.querySelector('video'); if (v) v.pause();") }
+
     func playPause() {
+        if TVPlayer.shared.active { TVPlayer.shared.deactivate() }
         run("""
         const v = document.querySelector('video');
         if (!v) return;
@@ -230,7 +233,7 @@ final class BrowserController: NSObject, ObservableObject {
             if self.isPlaying != playing { self.isPlaying = playing }
             self.updateNowPlaying(elapsed: a[2], duration: a[3])
             // Video sayfasındaysa widget ve Live Activity'yi güncelle.
-            if a[3] > 0 { LiveActivityManager.shared.showVideo(title: self.title, isPlaying: playing) }
+            if a[3] > 0 && !TVPlayer.shared.active { LiveActivityManager.shared.showVideo(title: self.title, isPlaying: playing) }
         }
     }
 
@@ -238,11 +241,18 @@ final class BrowserController: NSObject, ObservableObject {
 
     private func setupRemoteCommands() {
         let c = MPRemoteCommandCenter.shared()
-        c.togglePlayPauseCommand.addTarget { [weak self] _ in self?.playPause(); return .success }
+        // TV açıksa direksiyon tuşları TV'yi yönetir.
+        let tv = TVPlayer.shared
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in
+            if tv.active { tv.playPause() } else { self?.playPause() }
+            return .success
+        }
         c.playCommand.addTarget { [weak self] _ in
+            if tv.active { if !tv.isPlaying { tv.playPause() }; return .success }
             self?.run("const v = document.querySelector('video'); if (v) { v.muted = false; v.play(); }"); return .success
         }
         c.pauseCommand.addTarget { [weak self] _ in
+            if tv.active { tv.pause(); return .success }
             self?.run("const v = document.querySelector('video'); if (v) v.pause();"); return .success
         }
         c.skipForwardCommand.preferredIntervals = [10]
@@ -251,6 +261,7 @@ final class BrowserController: NSObject, ObservableObject {
         c.skipBackwardCommand.addTarget { [weak self] _ in self?.seek(by: -10); return .success }
         // Direksiyondaki "sonraki" tuşu: YouTube'daki sıradaki videoya geç.
         c.nextTrackCommand.addTarget { [weak self] _ in
+            if tv.active { tv.step(1); return .success }
             self?.run("""
             const b = document.querySelector('.ytp-next-button, button[aria-label*="Next"], button[aria-label*="Sonraki"]');
             if (b) { b.click(); return; }
@@ -259,11 +270,14 @@ final class BrowserController: NSObject, ObservableObject {
             """)
             return .success
         }
-        c.previousTrackCommand.addTarget { [weak self] _ in self?.back(); return .success }
+        c.previousTrackCommand.addTarget { [weak self] _ in
+            if tv.active { tv.step(-1) } else { self?.back() }
+            return .success
+        }
     }
 
     private func updateNowPlaying(elapsed: Double, duration: Double) {
-        guard !title.isEmpty else { return }
+        guard !title.isEmpty, !TVPlayer.shared.active else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title.replacingOccurrences(of: " - YouTube", with: ""),
             MPMediaItemPropertyArtist: "Konsol",

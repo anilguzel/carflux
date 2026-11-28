@@ -40,6 +40,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio, location]
         NSSupportsLiveActivities: true
+        # IPTV sunucuları çoğunlukla düz http kullanır.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
         CFBundleURLTypes:
           - CFBundleURLName: com.anil.konsol
             CFBundleURLSchemes: [konsol]

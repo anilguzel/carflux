@@ -132,8 +132,21 @@ extension CarSession {
     /// Oynat/durdur her zaman en altta; harita kontrolleri her zaman aynı sırada.
     func updateMapButtons() {
         guard let map = mapTemplate else { return }
-        let play = mapButton("playpause.fill") { [weak self] in self?.browser.playPause() }
-        let hasMedia = !browser.title.isEmpty
+        let play = mapButton("playpause.fill") { [weak self] in
+            if TVPlayer.shared.active { TVPlayer.shared.playPause() } else { self?.browser.playPause() }
+        }
+        let hasMedia = !browser.title.isEmpty || TVPlayer.shared.channel != nil
+        if mode == .tv {
+            // TV: liste, önceki/sonraki kanal, oynat/durdur.
+            let tv = TVPlayer.shared
+            map.mapButtons = [
+                mapButton("list.bullet.rectangle") { [weak self] in self?.showChannelList() },
+                mapButton("chevron.up") { tv.step(-1) },
+                mapButton("chevron.down") { tv.step(1) },
+                mapButton("playpause.fill") { tv.playPause() },
+            ]
+            return
+        }
         if mode == .browser && videoAllowed {
             let fs = browser.videoFullscreen
             map.mapButtons = [
@@ -306,6 +319,10 @@ extension CarSession: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, updatedSearchText searchText: String,
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         carSearchText = searchText
+        if carSearchKind == .channel {
+            completionHandler(channelSearchResults(searchText))
+            return
+        }
         guard carSearchKind == .place else { completionHandler([]); return }
         NavigationManager.shared.searchPlaces(searchText) { items in
             let rows: [CPListItem] = items.map { m in
@@ -320,6 +337,10 @@ extension CarSession: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem,
                         completionHandler: @escaping () -> Void) {
         completionHandler()
+        if let c = item.userInfo as? TVChannel {
+            playChannel(c, list: IPTVService.shared.search(carSearchText))
+            return
+        }
         guard let m = item.userInfo as? MKMapItem else { return }
         interfaceController?.popTemplate(animated: true, completion: nil)
         carGo(to: m)
@@ -328,6 +349,11 @@ extension CarSession: CPSearchTemplateDelegate {
     func searchTemplateSearchButtonPressed(_ searchTemplate: CPSearchTemplate) {
         let text = carSearchText
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        if carSearchKind == .channel {
+            let found = IPTVService.shared.search(text)
+            if let first = found.first { playChannel(first, list: found) }
+            return
+        }
         if carSearchKind == .place {
             // Klavyedeki "Ara": ilk sonuca git.
             NavigationManager.shared.searchPlaces(text) { [weak self] items in
@@ -360,6 +386,7 @@ extension CarSession {
             if direction.contains(.down) { browser.scroll(by: 260, at: p) }
             return
         }
+        guard mode == .map else { return }
         var d = CGPoint.zero
         if direction.contains(.up) { d.y += 120 }
         if direction.contains(.down) { d.y -= 120 }

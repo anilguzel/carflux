@@ -12,6 +12,8 @@ struct ContentView: View {
                     .tabItem { Label("YouTube", systemImage: "play.rectangle.fill") }
                 NavView()
                     .tabItem { Label("Navigasyon", systemImage: "map") }
+                TVView()
+                    .tabItem { Label("TV", systemImage: "tv") }
             }
         } else {
             OnboardingView()

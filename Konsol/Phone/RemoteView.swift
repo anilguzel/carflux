@@ -292,61 +292,107 @@ struct RemoteView: View {
     }
 }
 
-/// İmleç ve klavye: araç ekranındaki sayfada elle gezinmek için, tam ekran.
+/// İmleç ve klavye: araç ekranındaki sayfada elle gezinmek için.
+/// Koyu, tam ekran trackpad; altta tek sıra büyük tuş. Klavye yalnızca istenince açılır.
 struct ManualControlView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var car = CarSession.shared
     @ObservedObject private var browser = CarSession.shared.browser
     @State private var typed = ""
+    @State private var keyboard = false
     @FocusState private var typing: Bool
 
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 12) {
-                TrackpadView()
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .overlay(alignment: .top) {
-                        Text(car.videoAllowed && car.mode == .browser
-                             ? "Sürükle: imleç • dokun: tıkla • sağ şerit: kaydır"
-                             : "İmleç yalnızca araçta YouTube açıkken çalışır")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(10)
-                            .allowsHitTesting(false)
-                    }
+    private var ready: Bool { car.carConnected && car.videoAllowed && car.mode == .browser }
 
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Color.white.opacity(0.12)))
+                }
+                Spacer()
+                Text(ready ? "Araç ekranını kontrol ediyorsun" : hint)
+                    .font(.footnote)
+                    .foregroundStyle(ready ? Color.white.opacity(0.6) : .orange)
+                Spacer()
+                Color.clear.frame(width: 40, height: 40)
+            }
+
+            TrackpadView()
+                .clipShape(RoundedRectangle(cornerRadius: 24))
+                .overlay {
+                    VStack(spacing: 6) {
+                        Image(systemName: "hand.point.up.left").font(.largeTitle)
+                        Text("Sürükle: imleç  •  Dokun: tıkla").font(.footnote)
+                    }
+                    .foregroundStyle(Color.white.opacity(0.25))
+                    .allowsHitTesting(false)
+                }
+                .overlay(alignment: .trailing) {
+                    Text("KAYDIR")
+                        .font(.caption2.weight(.bold))
+                        .kerning(2)
+                        .foregroundStyle(Color.white.opacity(0.3))
+                        .rotationEffect(.degrees(90))
+                        .fixedSize()
+                        .frame(width: 30)
+                        .padding(.trailing, 20)
+                        .allowsHitTesting(false)
+                }
+                .opacity(ready ? 1 : 0.5)
+
+            if keyboard {
                 HStack(spacing: 8) {
-                    TextField("Araç ekranına yaz", text: $typed)
+                    TextField("", text: $typed, prompt: Text("Araç ekranına yaz").foregroundStyle(.white.opacity(0.4)))
                         .focused($typing)
                         .submitLabel(.send)
-                        .onSubmit { browser.type(typed); browser.enter(); typed = "" }
+                        .onSubmit(send)
                         .padding(12)
-                        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                    key("delete.left") { browser.backspace() }
-                }
-
-                HStack(spacing: 8) {
-                    key("chevron.left") { browser.back() }
-                    key("chevron.right") { browser.forward() }
-                    key("arrow.clockwise") { browser.reload() }
-                    key("house") { browser.home(); car.mode = .browser }
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.12)))
+                    round("delete.left") { browser.backspace() }
                 }
             }
-            .padding()
-            .navigationTitle("İmleç ve klavye")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Bitti") { dismiss() } }
+
+            HStack(spacing: 14) {
+                round("chevron.left") { browser.back() }
+                round("house") { browser.home(); car.mode = .browser }
+                round(keyboard ? "keyboard.chevron.compact.down" : "keyboard", active: keyboard) {
+                    keyboard.toggle()
+                    typing = keyboard
+                }
+                round("arrow.clockwise") { browser.reload() }
+                round("return") { browser.enter() }
             }
         }
+        .padding()
+        .foregroundStyle(.white)
+        .background(Color.black.ignoresSafeArea())
+        .preferredColorScheme(.dark)
     }
 
-    private func key(_ icon: String, _ action: @escaping () -> Void) -> some View {
+    private var hint: String {
+        if !car.carConnected { return "Araç bağlı değil" }
+        if !car.videoAllowed { return "Sürüşte kapalı" }
+        return "Araçta YouTube açık değil"
+    }
+
+    private func send() {
+        guard !typed.isEmpty else { browser.enter(); return }
+        browser.type(typed)
+        browser.enter()
+        typed = ""
+    }
+
+    private func round(_ icon: String, active: Bool = false, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.title3)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .font(.title3.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(Circle().fill(active ? Color.accentColor : Color.white.opacity(0.12)).frame(width: 54, height: 54))
         }
         .buttonStyle(.plain)
     }

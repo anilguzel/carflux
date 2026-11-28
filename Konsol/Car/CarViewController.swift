@@ -1,11 +1,13 @@
 import UIKit
 import MapKit
+import AVFoundation
 
 /// Araç ekranına çizilen görünüm: harita + tarayıcı + imleç.
 /// Tarayıcı yalnızca görüntü izni varken görünür. Aksi halde harita tarayıcının
 /// üstünü tamamen kapatır; sayfa arkada çalışmaya (ses) devam eder.
 final class CarViewController: UIViewController, MKMapViewDelegate {
     private let browserContainer = UIView()
+    private var tvView: TVPlayerView?
     private let mapView = MKMapView()
     private let cursorView = UIView()
     private let banner = PaddedLabel()
@@ -124,8 +126,25 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
     }
 
     /// `hint` doluysa harita üstünde neden görüntü olmadığını anlatan bant gösterilir.
-    func apply(showBrowser: Bool, hint: String?) {
-        mapView.isHidden = showBrowser
+    func host(tv player: AVPlayer) {
+        guard tvView == nil else { return }
+        let v = TVPlayerView(player: player)
+        v.isHidden = true
+        v.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(v, belowSubview: mapView)
+        NSLayoutConstraint.activate([
+            v.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            v.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            v.topAnchor.constraint(equalTo: view.topAnchor),
+            v.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        tvView = v
+    }
+
+    func apply(showBrowser: Bool, showTV: Bool = false, hint: String?) {
+        mapView.isHidden = showBrowser || showTV
+        browserContainer.isHidden = showTV
+        tvView?.isHidden = !showTV
         cursorView.isHidden = !showBrowser
         banner.text = hint
         banner.isHidden = (hint == nil)

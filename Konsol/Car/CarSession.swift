@@ -2,7 +2,15 @@ import UIKit
 import CarPlay
 import Combine
 
-enum CarMode { case map, browser }
+enum CarMode: CaseIterable {
+    case browser, map, tv
+    var title: String {
+        switch self { case .browser: return "YouTube"; case .map: return "Harita"; case .tv: return "TV" }
+    }
+    var icon: String {
+        switch self { case .browser: return "play.rectangle.fill"; case .map: return "map.fill"; case .tv: return "tv.fill" }
+    }
+}
 
 /// Araç ekranının durumu: mod, park izni, CarPlay şablonu ve butonları.
 final class CarSession: NSObject, ObservableObject {
@@ -10,7 +18,8 @@ final class CarSession: NSObject, ObservableObject {
 
     @Published var mode: CarMode = .map {
         didSet {
-            if mode == .browser { browser.loadHomeIfNeeded() }
+            if mode == .browser { browser.loadHomeIfNeeded(); if TVPlayer.shared.active { TVPlayer.shared.deactivate() } }
+            if mode == .tv { browser.pause() }
             if mode == .map && !NavigationManager.shared.isNavigating { carVC?.recenter() }
             refresh()
         }
@@ -42,7 +51,7 @@ final class CarSession: NSObject, ObservableObject {
     // Dokunmatik (CarSession+Touch.swift)
     var lastPan: CGPoint = .zero
     var carSearchText = ""
-    enum CarSearchKind { case video, place }
+    enum CarSearchKind { case video, place, channel }
     var carSearchKind: CarSearchKind = .video
 
     // Navigasyon (CarSession+Navigation.swift)
@@ -82,6 +91,13 @@ final class CarSession: NSObject, ObservableObject {
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
 
+        TVPlayer.shared.$channel
+            .map { $0?.id }
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &bag)
+
         NavigationManager.shared.$isNavigating
             .removeDuplicates()
             .receive(on: RunLoop.main)
@@ -103,6 +119,7 @@ final class CarSession: NSObject, ObservableObject {
 
         vc.loadViewIfNeeded()
         vc.host(webView: browser.webView)
+        vc.host(tv: TVPlayer.shared.player)
         carConnected = true
         refresh()
     }
@@ -159,14 +176,21 @@ final class CarSession: NSObject, ObservableObject {
     func refresh() {
         objectWillChange.send()
         let showBrowser = mode == .browser && videoAllowed
-        carVC?.apply(showBrowser: showBrowser, hint: bannerHint)
-        applyImmersive(showBrowser && browser.videoFullscreen)
+        let showTV = mode == .tv && videoAllowed
+        carVC?.apply(showBrowser: showBrowser, showTV: showTV, hint: bannerHint)
+        // TV her zaman tam ekran: çubuklar kendiliğinden gizlenir.
+        applyImmersive((showBrowser && browser.videoFullscreen) || (showTV && TVPlayer.shared.channel != nil))
         rebuildButtons()
     }
 
     private var bannerHint: String? {
-        guard mode == .browser, !videoAllowed else { return nil }
-        let title = browser.title.isEmpty ? "" : "\n\(browser.title)"
+        if mode == .tv && videoAllowed && TVPlayer.shared.channel == nil {
+            return IPTVService.shared.isConfigured ? "Kanal seçmek için sağdaki liste düğmesine bas"
+                                                   : "TV için telefonda TV sekmesinden hesabını ekle"
+        }
+        guard mode != .map, !videoAllowed else { return nil }
+        let name = mode == .tv ? (TVPlayer.shared.channel?.name ?? "") : browser.title
+        let title = name.isEmpty ? "" : "\n\(name)"
         if !LocationService.shared.hasFix {
             return "Konum alınamıyor, görüntü kapalı (ses devam ediyor)" + title
         }
@@ -187,17 +211,8 @@ final class CarSession: NSObject, ObservableObject {
 
     func rebuildButtons() {
         guard let map = mapTemplate else { return }
-        let toggle = CPBarButton(title: mode == .map ? "YouTube" : "Harita") { [weak self] _ in
-            guard let self else { return }
-            self.mode = (self.mode == .map) ? .browser : .map
-            // Araçtan YouTube'a geçince doğrudan dokunulabilir listeyi aç: sayfada gezinmeye gerek kalmasın.
-            if self.mode == .browser && self.videoAllowed && !self.browser.videoFullscreen {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-                    guard let self, self.mode == .browser else { return }
-                    self.showVideoList()
-                }
-            }
-        }
+        // Mod düğmesi bulunduğun bölümü gösterir; dokununca YouTube / Harita / TV seçimi açılır.
+        let toggle = CPBarButton(title: "\(mode.title) ▾") { [weak self] _ in self?.showModePicker() }
         // Üst çubuk — sabit düzen:
         // Sol: 1 mod geçişi (YouTube/Harita), 2 Ara (haritada yer, videoda YouTube araması).
         // Sağ: 1 Kaydır/Bitti, 2 Bitir (navigasyondayken) ya da Park halindeyim.
@@ -207,18 +222,47 @@ final class CarSession: NSObject, ObservableObject {
             if map.isPanningInterfaceVisible { map.dismissPanningInterface(animated: true) }
             else { map.showPanningInterface(animated: true) }
         }
-        let searchKind: CarSearchKind = (mode == .browser && videoAllowed) ? .video : .place
+        let searchKind: CarSearchKind = (mode == .tv) ? .channel : (mode == .browser && videoAllowed) ? .video : .place
         let search = CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch(kind: searchKind) }
         map.leadingNavigationBarButtons = [toggle, search]
         updateMapButtons()
 
         var trailing: [CPBarButton] = [panButton]
-        if mode == .browser && canConfirmPark {
+        if mode != .map && canConfirmPark {
             trailing = [CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }]
         }
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
         }
         map.trailingNavigationBarButtons = Array(trailing.prefix(2))
+    }
+
+    /// Bölüm seçimi (araç ekranı).
+    func showModePicker() {
+        guard let ic = interfaceController else { return }
+        let items: [CPListItem] = CarMode.allCases.map { m in
+            let li = CPListItem(text: m.title, detailText: m == mode ? "Şu an açık" : nil, image: UIImage(systemName: m.icon))
+            li.handler = { [weak self] _, done in
+                ic.popTemplate(animated: true, completion: nil)
+                done()
+                self?.switchMode(to: m)
+            }
+            return li
+        }
+        ic.pushTemplate(CPListTemplate(title: "Bölüm", sections: [CPListSection(items: items)]), animated: true, completion: nil)
+    }
+
+    func switchMode(to m: CarMode) {
+        mode = m
+        guard videoAllowed else { return }
+        // Geçince doğrudan seçilebilir listeyi aç: sayfada gezinmeye gerek kalmasın.
+        if m == .browser && !browser.videoFullscreen {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self, self.mode == .browser else { return }
+                self.showVideoList()
+            }
+        } else if m == .tv && TVPlayer.shared.channel == nil {
+            showChannelList()
+        }
     }
 }

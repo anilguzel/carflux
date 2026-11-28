@@ -78,10 +78,11 @@ extension CarSession {
 
     static func symbol(for text: String) -> String {
         let t = text.lowercased(with: Locale(identifier: "tr_TR"))
-        if t.contains("kavşak") || t.contains("döner") { return "arrow.triangle.turn.up.right.circle" }
-        if t.contains("sağ") { return "arrow.turn.up.right" }
-        if t.contains("sol") { return "arrow.turn.up.left" }
-        if t.contains("hedef") || t.contains("varış") { return "mappin.circle" }
+        if t.contains("kavşak") || t.contains("döner") || t.contains("roundabout") { return "arrow.triangle.turn.up.right.circle" }
+        if t.contains("u dönüş") || t.contains("u-turn") || t.contains("make a u") { return "arrow.uturn.down" }
+        if t.contains("sağ") || t.contains("right") { return "arrow.turn.up.right" }
+        if t.contains("sol") || t.contains("left") { return "arrow.turn.up.left" }
+        if t.contains("hedef") || t.contains("varış") || t.contains("destination") || t.contains("arrive") { return "mappin.circle" }
         return "arrow.up"
     }
 }

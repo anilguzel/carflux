@@ -80,6 +80,8 @@ final class NavigationManager: ObservableObject {
         load(route)
         isNavigating = true
         car.beginNavigation(route: route)
+        car.updateTrip(meters: route.distance, seconds: route.expectedTravelTime)
+        remainingText = Self.describe(route)
         announceCurrentStep()
     }
 

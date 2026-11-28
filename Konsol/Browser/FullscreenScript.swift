@@ -53,10 +53,19 @@ enum FullscreenScript {
         h.classList.toggle('konsol-has-v', !!v);
         if (!v) return false;
         v.classList.add('konsol-v');
+        // vh birimleri WKWebView yeniden boyutlanınca güncellenmeyebiliyor; piksel ver.
+        if (v.dataset.konsolStyle === undefined) v.dataset.konsolStyle = v.getAttribute('style') || '';
+        v.style.setProperty('width', window.innerWidth + 'px', 'important');
+        v.style.setProperty('height', window.innerHeight + 'px', 'important');
+        v.style.setProperty('left', '0px', 'important');
+        v.style.setProperty('top', '0px', 'important');
         for (let p = v.parentElement; p && p !== h; p = p.parentElement) p.classList.add('konsol-anc');
         return true;
       }
       let timer = null;
+      window.addEventListener('resize', () => {
+        if (document.documentElement.classList.contains('konsol-fs')) tag();
+      });
       window.konsolFS = function (on) {
         const h = document.documentElement;
         if (on) {
@@ -66,6 +75,14 @@ enum FullscreenScript {
           return tag();
         }
         h.classList.remove('konsol-fs', 'konsol-has-v');
+        document.querySelectorAll('video').forEach(v => {
+          if (v.dataset.konsolStyle !== undefined) {
+            v.setAttribute('style', v.dataset.konsolStyle);
+            delete v.dataset.konsolStyle;
+          }
+          v.classList.remove('konsol-v');
+        });
+        window.dispatchEvent(new Event('resize'));
         if (timer) { clearInterval(timer); timer = null; }
         return false;
       };

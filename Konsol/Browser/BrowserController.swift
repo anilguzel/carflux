@@ -412,6 +412,10 @@ final class BrowserController: NSObject, ObservableObject {
             guard let self, self.videoFullscreen else { return }
             var found = false
             if case .success(let v) = result, let ok = v as? Bool { found = ok }
+            #if DEBUG
+            print("FSR", result, self.webView.url?.absoluteString ?? "-")
+            self.webView.callAsyncJavaScript("const vs=[...document.querySelectorAll('video')]; return location.host + location.pathname + ' hide=' + document.documentElement.classList.contains('konsol-hide') + ' style=' + !!document.getElementById('konsol-hide-style') + ' n=' + vs.length + ' :: ' + vs.map(v => { const r = v.getBoundingClientRect(); return [v.classList.contains('konsol-v')?'K':'-', v.videoWidth+'x'+v.videoHeight, getComputedStyle(v).position, getComputedStyle(v).visibility, [r.x,r.y,r.width,r.height].map(Math.round).join(',')].join(' '); }).join(' || ');", arguments: [:], in: nil, in: .page) { r in print("FSV2", r) }
+            #endif
             if self.fullscreenHasVideo != found { self.fullscreenHasVideo = found }
         }
     }

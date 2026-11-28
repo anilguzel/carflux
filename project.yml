@@ -9,6 +9,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
     # CI bunu secret'tan ezer; widget kimliği buna göre türetilir.
     KONSOL_BUNDLE_ID: com.anil.konsol
+fileGroups:
+  - Config/Istanbul.gpx
 targets:
   Konsol:
     type: application
@@ -109,6 +111,11 @@ schemes:
         Konsol: all
         KonsolWidgets: all
         KonsolTests: [test]
+    run:
+      # Xcode'dan çalıştırınca simülatör San Francisco'ya dönmesin.
+      simulateLocation:
+        allow: true
+        defaultLocation: Config/Istanbul.gpx
     test:
       targets:
         - KonsolTests

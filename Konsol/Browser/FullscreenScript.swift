@@ -253,8 +253,14 @@ enum FullscreenScript {
       window.konsolVideoRect = function () {
         const v = pick();
         if (!v) return null;
-        const r = v.getBoundingClientRect();
+        let r = v.getBoundingClientRect();
         if (r.width < 20 || r.height < 20) return null;
+        // Video görünen alanın dışındaysa (sayfa kaydırılmış) önce görünür yap:
+        // WebKit ekran dışındaki içeriği çizmez, yakınlaştırma boş alanı büyütür.
+        if (r.top < 0 || r.bottom > window.innerHeight + 1) {
+          window.scrollBy(0, r.top);
+          r = v.getBoundingClientRect();
+        }
         return { x: r.left, y: r.top, w: r.width, h: r.height, iw: window.innerWidth,
                  vw: v.videoWidth || 0, vh: v.videoHeight || 0 };
       };

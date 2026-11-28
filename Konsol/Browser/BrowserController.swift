@@ -431,9 +431,7 @@ final class BrowserController: NSObject, ObservableObject {
                                 y: visible.midY - c.y - s * (rect.midY - c.y))
                 target = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: t.x, ty: t.y)
                 found = true
-                #if DEBUG
-                print("ZOOM size=\(size) raw=\(x),\(y),\(w),\(h) iw=\(iw) rect=\(rect) s=\(s) t=\(t)")
-                #endif
+
             }
             self.fullscreenHasVideo = found
             guard target != self.webView.transform else { return }

@@ -19,9 +19,19 @@ final class CarSession: NSObject, ObservableObject {
     let browser = BrowserController()
 
     private(set) var gate = ParkGate()
+    #if targetEnvironment(simulator)
+    /// Yalnızca simülatör derlemesinde var: test için park onayı ve bekleme yok.
+    /// Sürüş modunu denemek için telefondaki "Sürüş modunu dene" anahtarı.
+    /// Gerçek iPhone derlemesine hiç girmez.
+    @Published var simulatorDriving = false { didSet { refresh() } }
+    var videoAllowed: Bool { !simulatorDriving }
+    var canConfirmPark: Bool { false }
+    var isStationary: Bool { !simulatorDriving }
+    #else
     var videoAllowed: Bool { gate.videoAllowed }
     var canConfirmPark: Bool { gate.canConfirm }
     var isStationary: Bool { gate.stationary }
+    #endif
 
     private(set) weak var carVC: CarViewController?
     private(set) weak var mapTemplate: CPMapTemplate?
@@ -145,7 +155,7 @@ final class CarSession: NSObject, ObservableObject {
         if !LocationService.shared.hasFix {
             return "Konum alınamıyor, görüntü kapalı (ses devam ediyor)" + title
         }
-        if gate.canConfirm {
+        if canConfirmPark {
             return "Araç durdu. Görüntü için üstteki \"Park halindeyim\" butonuna bas" + title
         }
         return "Görüntü park halindeyken açılır, ses devam ediyor" + title

@@ -14,6 +14,11 @@ struct RemoteView: View {
             searchBar
             mediaButtons
 
+            #if targetEnvironment(simulator)
+            Toggle("Sürüş modunu dene (simülatör)", isOn: $car.simulatorDriving)
+                .font(.subheadline)
+            #endif
+
             if car.mode == .browser && car.canConfirmPark {
                 Button { car.confirmPark() } label: {
                     Label("Park halindeyim, görüntüyü aç", systemImage: "parkingsign.circle")

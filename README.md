@@ -45,6 +45,8 @@ Bu klasörü özel (private) bir repoya push'la. **Settings → Secrets and vari
 
 ## 3. Onay gelmeden Mac'te deneme (CarPlay Simulator)
 
+**Simülatörde test kolaylığı:** Park onayı ve 10 sn bekleme yok, görüntü hep açık. Sürüş davranışını görmek için telefondaki **"Sürüş modunu dene (simülatör)"** anahtarını aç. Bu ayar yalnızca simülatör derlemesinde var; gerçek iPhone'da park kuralı aynen geçerli.
+
 **Kısa yol:** `./run.sh` → güncelle, üret, derle, simülatöre kur, konum izni ver, çalıştır. Sonra simülatörde **I/O → External Displays → CarPlay**.
 
 Elle:

@@ -34,6 +34,7 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = false
         cfg.userContentController.addUserScript(FullscreenScript.userScript)
+        cfg.userContentController.addUserScript(FullscreenScript.viewportScript)
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
         webView.navigationDelegate = self
@@ -89,8 +90,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// Görünüm boyutu değişince sayfayı genişliğe sığdır.
     func fitToWidth() {
         let sv = webView.scrollView
-        NSLog("[Konsol] zoom=%.2f min=%.2f off=%@ size=%@", sv.zoomScale, sv.minimumZoomScale,
-              NSCoder.string(for: sv.contentOffset), NSCoder.string(for: sv.contentSize))
+        let w = webView.bounds.width
+        if w > 50 { run("if (window.konsolViewport) window.konsolViewport(w);", args: ["w": Double(w)]) }
         if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
         if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
     }
@@ -246,6 +247,7 @@ final class BrowserController: NSObject, ObservableObject {
 extension BrowserController: WKNavigationDelegate {
     /// Yeni sayfa yüklenince tam ekran açıksa yeniden uygula.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        fitToWidth()
         if videoFullscreen { setFullscreen(true) }
     }
 }

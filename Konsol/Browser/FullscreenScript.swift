@@ -6,6 +6,25 @@ import WebKit
 enum FullscreenScript {
     static let userScript = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
 
+    /// Sayfanın yerleşim genişliğini araç ekranındaki görünümün genişliğine kilitler.
+    /// Aksi halde sayfa ~980 px'e yerleşip küçültülüyor ve kenarlardan taşıyordu.
+    static let viewportScript = WKUserScript(source: viewportSource, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+
+    private static let viewportSource = #"""
+    (function () {
+      window.konsolViewport = function (w) {
+        window.__konsolVW = w;
+        let m = document.querySelector('meta[name="viewport"]');
+        if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
+        const c = 'width=' + Math.round(w) + ', initial-scale=1, maximum-scale=1, user-scalable=no';
+        if (m.content !== c) m.content = c;
+      };
+      // Site kendi meta etiketini geri yazarsa yeniden uygula.
+      new MutationObserver(() => { if (window.__konsolVW) window.konsolViewport(window.__konsolVW); })
+        .observe(document.head || document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'] });
+    })();
+    """#
+
     private static let source = #"""
     (function () {
       if (window.konsolFS) return;

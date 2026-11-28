@@ -113,6 +113,7 @@ struct GoogleSignInSheet: View {
 struct OnboardingView: View {
     @AppStorage("onboarded") private var onboarded = false
     @AppStorage(NavPreference.key) private var navPref = NavPreference.ask.rawValue
+    @AppStorage(NavigationManager.voiceKey) private var navVoice = false
     @ObservedObject private var account = GoogleAccount.shared
     @ObservedObject private var location = LocationService.shared
     @State private var step = 0
@@ -229,6 +230,7 @@ struct SettingsView: View {
                         ForEach(NavPreference.available) { Text($0.title).tag($0.rawValue) }
                     }
                     .pickerStyle(.navigationLink)
+                    Toggle("Sesli yönlendirme", isOn: $navVoice)
                 } header: {
                     Text("Navigasyon")
                 } footer: {

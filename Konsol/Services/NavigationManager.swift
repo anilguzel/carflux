@@ -193,7 +193,11 @@ final class NavigationManager: ObservableObject {
         }
     }
 
+    /// Sesli yönlendirme; varsayılan kapalı (Ayarlar'dan açılır).
+    static let voiceKey = "navVoice"
+
     private func say(_ text: String) {
+        guard UserDefaults.standard.bool(forKey: Self.voiceKey) else { return }
         let u = AVSpeechUtterance(string: text)
         u.voice = AVSpeechSynthesisVoice(language: "tr-TR")
         speech.speak(u)

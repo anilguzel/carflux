@@ -406,6 +406,9 @@ final class BrowserController: NSObject, ObservableObject {
             var found = false
             if case .success(let v) = result, let ok = v as? Bool { found = ok }
             if self.fullscreenHasVideo != found { self.fullscreenHasVideo = found }
+            #if DEBUG
+            self.webView.callAsyncJavaScript("const v = document.querySelector('video.konsol-v'); const h = document.documentElement; if (!v) return 'no v'; const c = getComputedStyle(v); return [h.style.getPropertyValue('--konsol-w'), h.style.getPropertyValue('--konsol-x'), c.position, c.width, c.height, c.left, c.top, window.innerWidth, window.innerHeight, v.getBoundingClientRect().height].join(' | ');", arguments: [:], in: nil, in: .page) { r in print("FSCSS", r) }
+            #endif
         }
     }
 

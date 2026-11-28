@@ -1,195 +1,353 @@
 import SwiftUI
 
-/// Telefon kumandası. Araç ekranı artık kendi listesi ve butonlarıyla yönetildiği için
-/// telefonda öne çıkan şey "şimdi oynatılan" ve büyük oynatma tuşları; trackpad ve klavye
-/// yalnızca gerektiğinde açılan yedek araçlar.
+/// Telefon kumandası: YouTube'u telefonda gez, dokunduğun video araç ekranında oynasın.
+/// Üstte oynatılan video ve tuşları, altında arama ve kapak resimli video listesi.
+/// İmleç ve klavye ayrı bir tam ekranda (yalnızca gerektiğinde).
 struct RemoteView: View {
     @ObservedObject private var car = CarSession.shared
     @ObservedObject private var browser = CarSession.shared.browser
     @State private var query = ""
-    @State private var typed = ""
+    @State private var feed: Feed = .home
+    @State private var videos: [WebVideo] = []
+    @State private var loading = false
     @State private var showSettings = false
-    @State private var showPad = false
+    @State private var showManual = false
+
+    enum Feed: String, CaseIterable, Identifiable {
+        case home = "Ana sayfa", subs = "Abonelikler", history = "Geçmiş", search = "Arama"
+        var id: String { rawValue }
+        var url: URL? {
+            switch self {
+            case .home: return URL(string: "https://m.youtube.com/")
+            case .subs: return URL(string: "https://m.youtube.com/feed/subscriptions")
+            case .history: return URL(string: "https://m.youtube.com/feed/history")
+            case .search: return nil
+            }
+        }
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                header
-                searchBar
-
-                #if targetEnvironment(simulator)
-                Toggle("Sürüş modunu dene (simülatör)", isOn: $car.simulatorDriving)
-                    .font(.subheadline)
-                #endif
-
-                if car.mode == .browser && car.canConfirmPark {
-                    Button { car.confirmPark() } label: {
-                        Label("Park halindeyim, görüntüyü aç", systemImage: "parkingsign.circle")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let notice { notice }
+                    if !browser.title.isEmpty { nowPlaying }
+                    feedChips
+                    videoList
                 }
-
-                if !car.carConnected {
-                    Label("Telefonu arabaya bağlayınca Konsol araç ekranında açılır. Buradan arayıp oynatabilirsin; görüntü araçta park halindeyken gösterilir.",
-                          systemImage: "car")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-                }
-
-                nowPlaying
-
-                DisclosureGroup(isExpanded: $showPad) {
-                    VStack(spacing: 10) {
-                        TrackpadView()
-                            .frame(height: 240)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                            .overlay(alignment: .bottom) {
-                                Text(car.videoAllowed && car.mode == .browser
-                                     ? "Sürükle: imleç • dokun: tıkla • sağ şerit: kaydır"
-                                     : "Trackpad görüntü açıkken çalışır")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(8)
-                                    .allowsHitTesting(false)
-                            }
-                        keyboardBar
-                        HStack {
-                            IconButton("chevron.left") { browser.back() }
-                            IconButton("chevron.right") { browser.forward() }
-                            IconButton("arrow.clockwise") { browser.reload() }
-                            IconButton("house") { browser.home(); car.mode = .browser }
-                        }
-                    }
-                    .padding(.top, 8)
-                } label: {
-                    Label("Trackpad ve klavye", systemImage: "hand.point.up.left")
-                        .font(.subheadline)
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .refreshable { await reload() }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "YouTube'da video ara")
+            .onSubmit(of: .search) { search() }
+            .navigationTitle("YouTube")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { statusDot }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { showManual = true } label: { Image(systemName: "cursorarrow.rays") }
+                        .accessibilityLabel("İmleç ve klavye")
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
                 }
             }
-            .padding()
-        }
-        .sheet(isPresented: $showSettings) { SettingsView() }
-    }
-
-    // MARK: Parçalar
-
-    private var header: some View {
-        HStack {
-            Circle().fill(status.color).frame(width: 10, height: 10)
-            Text(status.text).font(.subheadline).lineLimit(1)
-            Spacer()
-            Button { showSettings = true } label: { Image(systemName: "gearshape") }
+            .sheet(isPresented: $showSettings) { SettingsView() }
+            .fullScreenCover(isPresented: $showManual) { ManualControlView() }
+            .task {
+                guard videos.isEmpty else { return }
+                browser.loadHomeIfNeeded()
+                await fetchVideos(retries: 5)
+            }
         }
     }
 
-    private var searchBar: some View {
-        HStack {
-            TextField("YouTube'da ara veya adres", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .submitLabel(.search)
-                .onSubmit(openQuery)
-            Button(action: openQuery) { Image(systemName: "magnifyingglass") }
-                .buttonStyle(.bordered)
+    // MARK: Durum
+
+    private var statusDot: some View {
+        HStack(spacing: 6) {
+            Circle().fill(status.color).frame(width: 8, height: 8)
+            Text(status.short).font(.caption).foregroundStyle(.secondary)
         }
     }
+
+    /// Yalnızca bir şey yapılması gerekiyorsa görünen tek satırlık uyarı.
+    private var notice: AnyView? {
+        if car.mode == .browser && car.canConfirmPark {
+            return AnyView(
+                Button { car.confirmPark() } label: {
+                    Label("Park halindeyim, görüntüyü aç", systemImage: "parkingsign.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            )
+        }
+        if !car.carConnected {
+            return AnyView(
+                Label("Araca bağlanınca seçtiğin video araç ekranında açılır.", systemImage: "car")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            )
+        }
+        return nil
+    }
+
+    // MARK: Oynatılan
 
     private var nowPlaying: some View {
-        VStack(spacing: 14) {
-            Text(browser.title.isEmpty ? "Henüz bir şey açılmadı" : browser.title)
-                .font(.headline)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-
-            HStack(spacing: 28) {
-                bigButton("gobackward.10", size: 26) { browser.seek(by: -10) }
-                bigButton(browser.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 58) { browser.playPause() }
-                bigButton("goforward.10", size: 26) { browser.seek(by: 10) }
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                thumbnail(browser.videoID, width: 96)
+                Text(browser.title.replacingOccurrences(of: " - YouTube", with: ""))
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-
+            HStack {
+                control("gobackward.10") { browser.seek(by: -10) }
+                Spacer()
+                Button { browser.playPause() } label: {
+                    Image(systemName: browser.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title)
+                        .frame(width: 64, height: 64)
+                        .background(Circle().fill(Color.accentColor))
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                control("goforward.10") { browser.seek(by: 10) }
+            }
+            .padding(.horizontal, 8)
             HStack(spacing: 10) {
-                pill(browser.videoFullscreen ? "Küçült" : "Büyüt",
-                     browser.videoFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
-                    // Büyütmek videoyu araç ekranında öne getirir.
+                chip(browser.videoFullscreen ? "Küçült" : "Tam ekran",
+                     browser.videoFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                     active: browser.videoFullscreen) {
                     if !browser.videoFullscreen { car.mode = .browser }
                     browser.toggleFullscreen()
                 }
-                pill("Liste", "list.bullet.rectangle") {
-                    car.mode = .browser
-                    car.showVideoList()
-                }
-                pill(browser.isMuted ? "Sesi aç" : "Ses açık",
-                     browser.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill") { browser.unmute() }
-                    .tint(browser.isMuted ? .red : .accentColor)
-            }
-
-            if browser.videoFullscreen && !browser.fullscreenHasVideo {
-                Label("Tam ekran açık ama sayfada video yok. Bir video aç, otomatik büyür.",
-                      systemImage: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                chip(browser.isMuted ? "Ses kapalı" : "Ses açık",
+                     browser.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                     active: !browser.isMuted, warn: browser.isMuted) { browser.unmute() }
             }
         }
-        .padding()
+        .padding(14)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 
-    private var keyboardBar: some View {
-        HStack {
-            TextField("Araç ekranına yaz", text: $typed)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit(sendTyped)
-            Button("Gönder", action: sendTyped).buttonStyle(.bordered)
-            IconButton("delete.left") { browser.backspace() }
-            IconButton("return") { browser.enter() }
-        }
-    }
-
-    private func bigButton(_ icon: String, size: CGFloat, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon).font(.system(size: size)) }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-    }
-
-    private func pill(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+    private func control(_ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon).font(.footnote).frame(maxWidth: .infinity)
+            Image(systemName: icon).font(.title2).frame(width: 52, height: 52)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
     }
 
-    private func openQuery() {
-        browser.open(query)
+    private func chip(_ title: String, _ icon: String, active: Bool, warn: Bool = false,
+                      _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.footnote.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 12)
+                    .fill(warn ? Color.red.opacity(0.15) : (active ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12))))
+                .foregroundStyle(warn ? Color.red : (active ? Color.accentColor : Color.primary))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Liste
+
+    private var feedChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Feed.allCases.filter { $0 != .search || feed == .search }) { f in
+                    Button { open(f) } label: {
+                        Text(f.rawValue)
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(feed == f ? Color.primary : Color.secondary.opacity(0.15)))
+                            .foregroundStyle(feed == f ? Color(.systemBackground) : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var videoList: some View {
+        if videos.isEmpty {
+            VStack(spacing: 10) {
+                if loading { ProgressView() }
+                Text(loading ? "Videolar yükleniyor" : emptyText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity, minHeight: 160)
+        } else {
+            LazyVStack(spacing: 12) {
+                ForEach(videos) { v in
+                    Button { play(v) } label: { row(v) }
+                        .buttonStyle(.plain)
+                }
+                Button {
+                    browser.loadMore()
+                    Task { try? await Task.sleep(for: .seconds(1.5)); await fetchVideos(retries: 1) }
+                } label: {
+                    Label("Daha fazla", systemImage: "arrow.down.circle")
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    private var emptyText: String {
+        if (feed == .subs || feed == .history) && !GoogleAccount.shared.isConnected {
+            return "Bunun için Google hesabını bağla (sağ üstte ayarlar)."
+        }
+        return "Video bulunamadı. Aşağı çekip yenile."
+    }
+
+    private func row(_ v: WebVideo) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            thumbnail(v.id, width: 140)
+                .overlay(alignment: .center) {
+                    if v.id == browser.videoID {
+                        Image(systemName: browser.isPlaying ? "speaker.wave.2.fill" : "pause.fill")
+                            .padding(8)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                }
+            Text(v.title)
+                .font(.subheadline)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func thumbnail(_ id: String?, width: CGFloat) -> some View {
+        AsyncImage(url: id.flatMap { URL(string: "https://i.ytimg.com/vi/\($0)/mqdefault.jpg") }) { img in
+            img.resizable().scaledToFill()
+        } placeholder: {
+            Rectangle().fill(Color.secondary.opacity(0.15))
+                .overlay(Image(systemName: "play.rectangle").foregroundStyle(.secondary))
+        }
+        .frame(width: width, height: width * 9 / 16)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    // MARK: İşlemler
+
+    private func play(_ v: WebVideo) {
+        car.play(v)
+    }
+
+    private func open(_ f: Feed) {
+        feed = f
+        if let url = f.url {
+            browser.setFullscreen(false)
+            browser.open(url: url)
+            car.mode = .browser
+        }
+        Task { await reload() }
+    }
+
+    private func search() {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        feed = .search
+        browser.setFullscreen(false)
+        browser.open(text)
         car.mode = .browser
+        Task { await reload() }
     }
 
-    private func sendTyped() {
-        browser.type(typed)
-        typed = ""
+    private func reload() async {
+        videos = []
+        try? await Task.sleep(for: .seconds(1.5))
+        await fetchVideos(retries: 4)
     }
 
-    private var status: (text: String, color: Color) {
-        if !car.carConnected { return ("CarPlay bağlı değil", .gray) }
-        if car.videoAllowed { return ("Park: görüntü açık", .green) }
-        if car.isStationary { return ("Durdu: park onayı bekleniyor", .yellow) }
-        return ("Sürüş: yalnızca ses", .orange)
+    @MainActor private func fetchVideos(retries: Int) async {
+        loading = true
+        defer { loading = false }
+        for attempt in 0...retries {
+            let list: [WebVideo] = await withCheckedContinuation { c in browser.listVideos { c.resume(returning: $0) } }
+            if !list.isEmpty { videos = list; return }
+            if attempt < retries { try? await Task.sleep(for: .seconds(1.2)) }
+        }
+    }
+
+    private var status: (short: String, color: Color) {
+        if !car.carConnected { return ("Araç yok", .gray) }
+        if car.videoAllowed { return ("Park", .green) }
+        if car.isStationary { return ("Durdu", .yellow) }
+        return ("Sürüş", .orange)
     }
 }
 
-private struct IconButton: View {
-    let icon: String
-    let action: () -> Void
-    init(_ icon: String, action: @escaping () -> Void) {
-        self.icon = icon
-        self.action = action
-    }
+/// İmleç ve klavye: araç ekranındaki sayfada elle gezinmek için, tam ekran.
+struct ManualControlView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var car = CarSession.shared
+    @ObservedObject private var browser = CarSession.shared.browser
+    @State private var typed = ""
+    @FocusState private var typing: Bool
+
     var body: some View {
-        Button(action: action) { Image(systemName: icon).frame(maxWidth: .infinity) }
-            .buttonStyle(.bordered)
+        NavigationStack {
+            VStack(spacing: 12) {
+                TrackpadView()
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .overlay(alignment: .top) {
+                        Text(car.videoAllowed && car.mode == .browser
+                             ? "Sürükle: imleç • dokun: tıkla • sağ şerit: kaydır"
+                             : "İmleç yalnızca araçta YouTube açıkken çalışır")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(10)
+                            .allowsHitTesting(false)
+                    }
+
+                HStack(spacing: 8) {
+                    TextField("Araç ekranına yaz", text: $typed)
+                        .focused($typing)
+                        .submitLabel(.send)
+                        .onSubmit { browser.type(typed); browser.enter(); typed = "" }
+                        .padding(12)
+                        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    key("delete.left") { browser.backspace() }
+                }
+
+                HStack(spacing: 8) {
+                    key("chevron.left") { browser.back() }
+                    key("chevron.right") { browser.forward() }
+                    key("arrow.clockwise") { browser.reload() }
+                    key("house") { browser.home(); car.mode = .browser }
+                }
+            }
+            .padding()
+            .navigationTitle("İmleç ve klavye")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Bitti") { dismiss() } }
+            }
+        }
+    }
+
+    private func key(_ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.title3)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
     }
 }

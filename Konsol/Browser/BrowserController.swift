@@ -10,7 +10,7 @@ final class CarWebView: WKWebView {
     override var safeAreaInsets: UIEdgeInsets { .zero }
 }
 
-struct WebVideo {
+struct WebVideo: Identifiable {
     let id: String
     let title: String
     let url: URL
@@ -19,6 +19,8 @@ struct WebVideo {
 
 final class BrowserController: NSObject, ObservableObject {
     @Published private(set) var title = ""
+    /// Açık videonun YouTube kimliği (telefondaki kapak resmi için).
+    @Published private(set) var videoID: String?
     @Published private(set) var videoFullscreen = false
     /// Tam ekran açık ama sayfada video bulunamadıysa false.
     @Published private(set) var fullscreenHasVideo = true
@@ -62,7 +64,10 @@ final class BrowserController: NSObject, ObservableObject {
         }
         webView.isOpaque = false
         webView.backgroundColor = .black
-        urlObservation = webView.observe(\.url) { wv, _ in
+        urlObservation = webView.observe(\.url) { [weak self] wv, _ in
+            let id = wv.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
+                .queryItems?.first { $0.name == "v" }?.value
+            DispatchQueue.main.async { if self?.videoID != id { self?.videoID = id } }
             guard let u = wv.url, u.host?.hasSuffix("youtube.com") == true else { return }
             UserDefaults.standard.set(u.absoluteString, forKey: "lastURL")
         }

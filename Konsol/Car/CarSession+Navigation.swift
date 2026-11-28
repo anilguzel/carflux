@@ -251,7 +251,7 @@ extension CarSession {
     }
 
     /// Listeden seçilen videoyu aç ve doğrudan tam ekran yap.
-    private func play(_ v: WebVideo) {
+    func play(_ v: WebVideo) {
         browser.open(url: v.url)
         mode = .browser
         // Sayfa ve oynatıcı yüklenince tam ekrana geç.

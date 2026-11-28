@@ -9,7 +9,7 @@ struct ContentView: View {
         if onboarded {
             TabView {
                 RemoteView()
-                    .tabItem { Label("Kumanda", systemImage: "hand.point.up.left") }
+                    .tabItem { Label("YouTube", systemImage: "play.rectangle.fill") }
                 NavView()
                     .tabItem { Label("Navigasyon", systemImage: "map") }
             }
@@ -234,6 +234,12 @@ struct SettingsView: View {
                 } footer: {
                     Text("Google Maps, telefondaki kendi Google hesabıyla açılır.")
                 }
+                #if targetEnvironment(simulator)
+                Section("Test") {
+                    Toggle("Sürüş modunu dene", isOn: Binding(get: { CarSession.shared.simulatorDriving },
+                                                                set: { CarSession.shared.simulatorDriving = $0 }))
+                }
+                #endif
                 Section {
                     Button("Tanıtımı yeniden göster") { onboarded = false; dismiss() }
                 }

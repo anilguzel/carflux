@@ -75,3 +75,21 @@ struct ParkGate {
         return true
     }
 }
+
+
+/// Navigasyonda kademeli sesli uyarı mantığı (test edilebilir).
+struct CalloutPlanner {
+    static let distances: [Double] = [1000, 300, 100]
+
+    /// Bir manevra için planlanan uyarı mesafeleri (manevra yeterince uzaksa).
+    static func plan(stepDistance: Double) -> [Double] {
+        distances.filter { $0 < stepDistance - 50 }
+    }
+
+    /// Şu anki mesafede söylenecek uyarı metni varsa döndürür ve listeden düşer.
+    static func due(distance: Double, pending: inout [Double], minimum: Double = 60) -> String? {
+        guard let next = pending.first, distance <= next, distance > minimum else { return nil }
+        pending.removeAll { $0 >= distance }
+        return distance >= 900 ? "1 kilometre sonra" : "\(max(50, Int(distance / 50) * 50)) metre sonra"
+    }
+}

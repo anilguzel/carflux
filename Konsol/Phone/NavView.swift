@@ -32,6 +32,18 @@ struct NavView: View {
                     }
                 }
 
+                if nav.results.isEmpty && !nav.isNavigating && nav.routes.isEmpty {
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("Nereye gitmek istersin?", systemImage: "magnifyingglass")
+                                .font(.headline)
+                            Text("Yukarıdan adres ya da yer ara. Araçta da \"Nereye?\" ile arayabilirsin.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
                 Section("Sonuçlar") {
                     ForEach(nav.results, id: \.self) { item in
                         Button {

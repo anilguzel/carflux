@@ -107,3 +107,34 @@ final class ParkGateTests: XCTestCase {
         XCTAssertTrue(g.canConfirm)
     }
 }
+
+
+final class CalloutPlannerTests: XCTestCase {
+    func testShortStepGetsOnlyNearCallout() {
+        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 200), [])
+        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 400), [300, 100])
+        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 5000), [1000, 300, 100])
+    }
+
+    func testCalloutsFireOnceInOrder() {
+        var p = CalloutPlanner.plan(stepDistance: 5000)
+        XCTAssertNil(CalloutPlanner.due(distance: 1500, pending: &p))
+        XCTAssertEqual(CalloutPlanner.due(distance: 980, pending: &p), "1 kilometre sonra")
+        XCTAssertNil(CalloutPlanner.due(distance: 950, pending: &p), "aynı uyarı tekrar edilmemeli")
+        XCTAssertEqual(CalloutPlanner.due(distance: 290, pending: &p), "250 metre sonra")
+        XCTAssertEqual(CalloutPlanner.due(distance: 99, pending: &p), "50 metre sonra")
+        XCTAssertTrue(p.isEmpty)
+    }
+
+    func testSkipsMissedCalloutsWhenJumping() {
+        var p = CalloutPlanner.plan(stepDistance: 5000)
+        // GPS sıçraması: 1 km ve 300 m atlandı, yalnız bir uyarı söylenir.
+        XCTAssertNotNil(CalloutPlanner.due(distance: 250, pending: &p))
+        XCTAssertEqual(p, [100])
+    }
+
+    func testNoCalloutInsideManeuverZone() {
+        var p = [100.0]
+        XCTAssertNil(CalloutPlanner.due(distance: 40, pending: &p))
+    }
+}

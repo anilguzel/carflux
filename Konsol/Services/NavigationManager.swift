@@ -138,9 +138,8 @@ final class NavigationManager: ObservableObject {
         }
 
         // Mesafeye göre kademeli uyarı: 1 km, 300 m, 100 m (manevra o kadar uzaksa).
-        if let next = pendingCallouts.first, toManeuver <= next, toManeuver > Cfg.maneuverReached * 2 {
-            pendingCallouts.removeAll { $0 >= toManeuver }
-            let text = toManeuver >= 900 ? "1 kilometre sonra" : "\(max(50, Int(toManeuver / 50) * 50)) metre sonra"
+        if let text = CalloutPlanner.due(distance: toManeuver, pending: &pendingCallouts,
+                                         minimum: Cfg.maneuverReached * 2) {
             say("\(text), \(step.instructions)")
         }
 
@@ -162,7 +161,7 @@ final class NavigationManager: ObservableObject {
     private func announceCurrentStep() {
         guard stepIndex < steps.count else { return }
         let step = steps[stepIndex]
-        pendingCallouts = [1000, 300, 100].filter { $0 < step.distance - 50 }
+        pendingCallouts = CalloutPlanner.plan(stepDistance: step.distance)
         currentInstruction = step.instructions
         car.setManeuver(step.instructions, distance: step.distance)
         say(step.instructions)

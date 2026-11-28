@@ -424,7 +424,7 @@ final class BrowserController: NSObject, ObservableObject {
     private var insetsFor: CGSize = .zero
     private var stable: UIEdgeInsets?
     /// CarPlay üst çubuğu ve sağ düğmeler görünür mü (CarSession bildirir).
-    var carBarsVisible = false
+    var carBarsVisible = true
     private func stableInsets(_ win: UIWindow) -> UIEdgeInsets {
         let i = win.safeAreaInsets
         if win.bounds.size != insetsFor { insetsFor = win.bounds.size; stable = nil }

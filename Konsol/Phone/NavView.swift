@@ -7,10 +7,25 @@ struct NavView: View {
     @State private var query = ""
     @State private var picked: MKMapItem?
     @State private var apps: [ExternalNavApp] = []
+    @AppStorage(NavPreference.key) private var navPref = NavPreference.ask.rawValue
+    @AppStorage("navAsked") private var navAsked = false
+    @State private var showPicker = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button { showPicker = true } label: {
+                        HStack {
+                            Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").foregroundStyle(.tint)
+                            Text("Rota şununla açılır")
+                            Spacer()
+                            Text(NavPreference.current.title).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                }
                 if nav.isNavigating {
                     Section("Yolda") {
                         Text(nav.currentInstruction).font(.headline)
@@ -67,6 +82,14 @@ struct NavView: View {
             .searchable(text: $query, prompt: "Adres veya yer ara")
             .onSubmit(of: .search) { nav.search(query) }
             .navigationTitle("Navigasyon")
+            .onAppear {
+                // İlk açılışta: telefondaki navigasyon uygulamalarından birini seçtir.
+                if !navAsked { showPicker = true }
+            }
+            .sheet(isPresented: $showPicker, onDismiss: { navAsked = true }) {
+                NavAppPicker(selection: $navPref)
+                    .presentationDetents([.medium, .large])
+            }
             .confirmationDialog("Hangi uygulamayla gidelim?",
                                 isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
                                 titleVisibility: .visible,
@@ -79,6 +102,70 @@ struct NavView: View {
             } message: { item in
                 Text(item.name ?? "")
             }
+        }
+    }
+}
+
+/// Varsayılan navigasyon uygulaması seçimi: yalnızca telefonda kurulu olanlar.
+struct NavAppPicker: View {
+    @Binding var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(NavPreference.available.filter { $0 != .ask }) { p in
+                        row(p)
+                    }
+                } footer: {
+                    Text("Telefonunda kurulu olanlar listelenir. Hedef seçince rota seçtiğin uygulamada açılır; istersen buradan değiştirebilirsin.")
+                }
+                Section { row(.ask) }
+            }
+            .navigationTitle("Hangi navigasyon?")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func row(_ p: NavPreference) -> some View {
+        Button {
+            selection = p.rawValue
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon(p))
+                    .font(.title3)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(color(p).opacity(0.15)))
+                    .foregroundStyle(color(p))
+                Text(p.title)
+                Spacer()
+                if selection == p.rawValue { Image(systemName: "checkmark").foregroundStyle(.tint) }
+            }
+        }
+        .foregroundStyle(.primary)
+    }
+
+    private func icon(_ p: NavPreference) -> String {
+        switch p {
+        case .ask: return "questionmark.circle"
+        case .konsol: return "car.fill"
+        case .appleMaps: return "map.fill"
+        case .googleMaps: return "mappin.and.ellipse"
+        case .waze: return "location.fill"
+        case .yandexNavi: return "location.north.line.fill"
+        }
+    }
+
+    private func color(_ p: NavPreference) -> Color {
+        switch p {
+        case .ask: return .gray
+        case .konsol: return .red
+        case .appleMaps: return .green
+        case .googleMaps: return .blue
+        case .waze: return .cyan
+        case .yandexNavi: return .orange
         }
     }
 }

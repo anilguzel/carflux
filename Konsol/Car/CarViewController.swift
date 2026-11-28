@@ -97,6 +97,11 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         setCursor(p)
         if size != lastBrowserSize {
             lastBrowserSize = size
+            if let wv = browserContainer.subviews.first(where: { $0 is UIScrollView == false && $0 !== cursorView }) {
+                NSLog("[Konsol] view=%@ safe=%@ container=%@ web=%@", NSCoder.string(for: view.bounds),
+                      NSCoder.string(for: view.safeAreaInsets), NSCoder.string(for: browserContainer.frame),
+                      NSCoder.string(for: wv.frame))
+            }
             DispatchQueue.main.async { CarSession.shared.browser.fitToWidth() }
         }
     }

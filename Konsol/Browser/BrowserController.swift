@@ -89,6 +89,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// Görünüm boyutu değişince sayfayı genişliğe sığdır.
     func fitToWidth() {
         let sv = webView.scrollView
+        NSLog("[Konsol] zoom=%.2f min=%.2f off=%@ size=%@", sv.zoomScale, sv.minimumZoomScale,
+              NSCoder.string(for: sv.contentOffset), NSCoder.string(for: sv.contentSize))
         if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
         if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
     }

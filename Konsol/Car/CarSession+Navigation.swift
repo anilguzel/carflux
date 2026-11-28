@@ -29,6 +29,13 @@ extension CarSession {
         mode = .map
         carVC?.showRoute(route)
         carVC?.follow()
+        // Telefondan başlatıldıysa araçta önizleme hiç açılmamış olabilir: yolculuğu burada kur.
+        if currentTrip == nil, let dest = NavigationManager.shared.destination {
+            currentTrip = CPTrip(origin: MKMapItem.forCurrentLocation(), destination: dest,
+                                 routeChoices: [CPRouteChoice(summaryVariants: [route.name],
+                                                              additionalInformationVariants: [NavigationManager.describe(route)],
+                                                              selectionSummaryVariants: [])])
+        }
         guard navSession == nil, let map = mapTemplate, let trip = currentTrip else { return }
         map.hideTripPreviews()
         navSession = map.startNavigationSession(for: trip)

@@ -155,14 +155,14 @@ extension CarSession {
 
     /// YouTube menüsü: üstte gözat kısayolları, altında sayfadaki videolar (küçük resimli).
     /// Tek dokunuşla her şey; web sayfasında gezinmeye gerek kalmaz.
-    func showVideoList(retries: Int = 2, emptyHint: String? = nil) {
+    func showVideoList(retries: Int = 2, emptyHint: String? = nil, videosFirst: Bool = false, title: String = "YouTube") {
         guard let ic = interfaceController else { return }
         browser.listVideos { [weak self] videos in
             guard let self else { return }
             if videos.isEmpty && retries > 0 {
                 // YouTube sonuçları sayfa yüklendikten sonra çiziliyor; biraz bekle.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    self.showVideoList(retries: retries - 1, emptyHint: emptyHint)
+                    self.showVideoList(retries: retries - 1, emptyHint: emptyHint, videosFirst: videosFirst, title: title)
                 }
                 return
             }
@@ -198,14 +198,15 @@ extension CarSession {
                 return item
             }
             if !videoItems.isEmpty {
-                sections.append(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil))
+                let sec = CPListSection(items: videoItems, header: videosFirst ? nil : "Bu sayfadaki videolar", sectionIndexTitle: nil)
+                if videosFirst { sections.insert(sec, at: 0) } else { sections.append(sec) }
             }
             if videoItems.isEmpty, let hint = emptyHint {
                 let info = CPListItem(text: "Google hesabı bağlı değil", detailText: hint,
                                       image: UIImage(systemName: "person.crop.circle.badge.exclamationmark"))
                 sections.insert(CPListSection(items: [info], header: "Giriş gerekli", sectionIndexTitle: nil), at: 0)
             }
-            let list = CPListTemplate(title: "YouTube", sections: sections)
+            let list = CPListTemplate(title: title, sections: sections)
             ic.pushTemplate(list, animated: true, completion: nil)
         }
     }
@@ -219,7 +220,8 @@ extension CarSession {
         let needsAccount = url.contains("/feed/") && !GoogleAccount.shared.isConnected
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             self?.showVideoList(retries: 3,
-                                emptyHint: needsAccount ? "Telefonda Ayarlar → Google ile bağlan" : nil)
+                                emptyHint: needsAccount ? "Telefonda Ayarlar → Google ile bağlan" : nil,
+                                videosFirst: true, title: title)
         }
     }
 
@@ -312,7 +314,9 @@ extension CarSession: CPSearchTemplateDelegate {
         browser.setFullscreen(false)
         browser.open(text)
         mode = .browser
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.showVideoList() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            self?.showVideoList(retries: 3, videosFirst: true, title: text)
+        }
     }
 }
 

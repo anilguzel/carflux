@@ -148,7 +148,7 @@ final class BrowserController: NSObject, ObservableObject {
     func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
         let js = """
         const seen = new Set(), long = [], shorts = [];
-        const isJunk = t => !t || t.length < 2 || /^[\\d:\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI|OPEN APP|UYGULAMAYI AÇ|UYGULAMADA AÇ)$/i.test(t);
+        const isJunk = t => !t || t.length < 2 || /^[\\d:.,+\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI|OPEN APP|UYGULAMAYI AÇ|UYGULAMADA AÇ)$/i.test(t);
         for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
           const href = new URL(a.getAttribute('href'), location.href).href;
           const isShort = href.includes('/shorts/');
@@ -191,8 +191,12 @@ final class BrowserController: NSObject, ObservableObject {
         run("""
         const v = document.querySelector('video');
         if (!v) return;
-        if (v.paused) { v.play(); } else { v.pause(); }
+        if (v.paused) { v.muted = false; v.play(); } else { v.pause(); }
         """)
+    }
+
+    func unmute() {
+        run("document.querySelectorAll('video').forEach(v => { v.muted = false; v.volume = 1; });")
     }
 
     func seek(by seconds: Double) {

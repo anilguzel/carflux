@@ -225,9 +225,10 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    Picker("Varsayılan uygulama", selection: $navPref) {
+                    Picker("Rota şununla açılsın", selection: $navPref) {
                         ForEach(NavPreference.available) { Text($0.title).tag($0.rawValue) }
                     }
+                    .pickerStyle(.navigationLink)
                 } header: {
                     Text("Navigasyon")
                 } footer: {

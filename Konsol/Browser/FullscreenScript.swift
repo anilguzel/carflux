@@ -54,6 +54,9 @@ enum FullscreenScript {
         if (!onWatch()) return;
         const v = document.querySelector('video');
         if (v && !v.paused && v.muted) { v.muted = false; v.volume = 1; }
+        // YouTube'un "sesi aç" kaplaması ses açıkken de kalabiliyor; onu da kapat.
+        const u = document.querySelector('.ytp-unmute, button[aria-label*="nmute"], button[aria-label*="Sesi aç"], ytm-unmute-button, .unmute-button');
+        if (u && v && !v.muted) { u.click(); }
       }, 1500);
       const css = `
         html.konsol-fs.konsol-has-v, html.konsol-fs.konsol-has-v body { overflow: hidden !important; background: #000 !important; }

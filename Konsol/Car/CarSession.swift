@@ -1,0 +1,139 @@
+import UIKit
+import CarPlay
+import Combine
+
+enum CarMode { case map, browser }
+
+/// Araç ekranının durumu: mod, park izni, CarPlay şablonu ve butonları.
+final class CarSession: NSObject, ObservableObject {
+    static let shared = CarSession()
+
+    @Published var mode: CarMode = .map {
+        didSet {
+            if mode == .browser { browser.loadHomeIfNeeded() }
+            refresh()
+        }
+    }
+    @Published private(set) var carConnected = false
+
+    let browser = BrowserController()
+
+    private(set) var gate = ParkGate()
+    var videoAllowed: Bool { gate.videoAllowed }
+    var canConfirmPark: Bool { gate.canConfirm }
+    var isStationary: Bool { gate.stationary }
+
+    private(set) weak var carVC: CarViewController?
+    private(set) weak var mapTemplate: CPMapTemplate?
+
+    // Navigasyon (CarSession+Navigation.swift)
+    var currentTrip: CPTrip?
+    var navSession: CPNavigationSession?
+    var currentManeuver: CPManeuver?
+
+    private var bag = Set<AnyCancellable>()
+
+    override init() {
+        super.init()
+        LocationService.shared.$isStationary
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] still in
+                self?.gate.update(stationary: still)
+                self?.refresh()
+            }
+            .store(in: &bag)
+
+        browser.$title
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &bag)
+
+        NavigationManager.shared.$isNavigating
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &bag)
+    }
+
+    // MARK: Bağlantı
+
+    func attach(carVC vc: CarViewController, mapTemplate map: CPMapTemplate) {
+        carVC = vc
+        mapTemplate = map
+        map.mapDelegate = self
+        map.automaticallyHidesNavigationBar = false
+
+        let recenter = CPMapButton { [weak vc] _ in vc?.recenter() }
+        recenter.image = UIImage(systemName: "location.fill")
+        map.mapButtons = [recenter]
+
+        vc.loadViewIfNeeded()
+        vc.host(webView: browser.webView)
+        carConnected = true
+        refresh()
+    }
+
+    func detach() {
+        browser.webView.removeFromSuperview()
+        carVC = nil
+        mapTemplate = nil
+        navSession = nil
+        currentManeuver = nil
+        currentTrip = nil
+        carConnected = false
+    }
+
+    // MARK: Park
+
+    func confirmPark() {
+        guard gate.confirm() else { return }
+        refresh()
+    }
+
+    // MARK: Trackpad (yalnızca görüntü açıkken; kör tıklama yok)
+
+    private var pointerActive: Bool { mode == .browser && videoAllowed && carVC != nil }
+
+    func moveCursor(dx: CGFloat, dy: CGFloat) {
+        guard pointerActive else { return }
+        carVC?.moveCursor(dx: dx, dy: dy)
+    }
+
+    func click() {
+        guard pointerActive, let p = carVC?.cursorPoint else { return }
+        browser.click(at: p)
+    }
+
+    func scroll(dy: CGFloat) {
+        guard pointerActive else { return }
+        browser.scroll(by: dy)
+    }
+
+    // MARK: Görünüm
+
+    func refresh() {
+        objectWillChange.send()
+        carVC?.apply(mode: mode, videoAllowed: videoAllowed, title: browser.title)
+        rebuildButtons()
+    }
+
+    func rebuildButtons() {
+        guard let map = mapTemplate else { return }
+        let toggle = CPBarButton(title: mode == .map ? "YouTube" : "Harita") { [weak self] _ in
+            guard let self else { return }
+            self.mode = (self.mode == .map) ? .browser : .map
+        }
+        map.leadingNavigationBarButtons = [toggle]
+
+        var trailing: [CPBarButton] = []
+        if NavigationManager.shared.isNavigating {
+            trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+        }
+        if mode == .browser && canConfirmPark {
+            trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })
+        }
+        map.trailingNavigationBarButtons = trailing
+    }
+}

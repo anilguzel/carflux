@@ -1,0 +1,9 @@
+*.xcodeproj/
+Konsol/Info.plist
+Konsol/Konsol.entitlements
+build/
+DerivedData/
+*.p12
+*.p8
+*.mobileprovision
+.DS_Store

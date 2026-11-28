@@ -1,0 +1,146 @@
+import UIKit
+import MapKit
+
+/// Araç ekranına çizilen görünüm: harita + tarayıcı + imleç.
+/// Tarayıcı yalnızca görüntü izni varken görünür. Aksi halde harita tarayıcının
+/// üstünü tamamen kapatır; sayfa arkada çalışmaya (ses) devam eder.
+final class CarViewController: UIViewController, MKMapViewDelegate {
+    private let browserContainer = UIView()
+    private let mapView = MKMapView()
+    private let cursorView = UIView()
+    private let banner = PaddedLabel()
+
+    /// İmleç, tarayıcı görünümünün koordinatlarında.
+    private(set) var cursorPoint: CGPoint?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+
+        browserContainer.backgroundColor = .black
+        browserContainer.clipsToBounds = true
+
+        mapView.delegate = self
+        mapView.showsUserLocation = true
+        mapView.userTrackingMode = .follow
+
+        banner.font = .systemFont(ofSize: 15, weight: .semibold)
+        banner.textColor = .white
+        banner.backgroundColor = UIColor.black.withAlphaComponent(0.75)
+        banner.layer.cornerRadius = 10
+        banner.clipsToBounds = true
+        banner.numberOfLines = 2
+        banner.isHidden = true
+
+        cursorView.frame = CGRect(x: 0, y: 0, width: 18, height: 18)
+        cursorView.layer.cornerRadius = 9
+        cursorView.backgroundColor = UIColor.white.withAlphaComponent(0.85)
+        cursorView.layer.borderColor = UIColor.black.cgColor
+        cursorView.layer.borderWidth = 2
+        cursorView.isUserInteractionEnabled = false
+        cursorView.isHidden = true
+
+        // Sıra önemli: harita tarayıcının üstünde, bant en üstte.
+        [browserContainer, mapView, banner].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview($0)
+        }
+        browserContainer.addSubview(cursorView)
+
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            browserContainer.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            browserContainer.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            browserContainer.topAnchor.constraint(equalTo: safe.topAnchor),
+            browserContainer.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+
+            mapView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            mapView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            mapView.topAnchor.constraint(equalTo: view.topAnchor),
+            mapView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            banner.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12),
+            banner.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -12),
+            banner.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -12),
+        ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let size = browserContainer.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        // İlk yerleşimde ortala; boyut değişirse ekranda tut.
+        let p = cursorPoint ?? CGPoint(x: size.width / 2, y: size.height / 2)
+        setCursor(p)
+    }
+
+    func host(webView: UIView) {
+        webView.removeFromSuperview()
+        webView.frame = browserContainer.bounds
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        browserContainer.insertSubview(webView, at: 0)
+    }
+
+    func apply(mode: CarMode, videoAllowed: Bool, title: String) {
+        let showBrowser = (mode == .browser && videoAllowed)
+        mapView.isHidden = showBrowser
+        cursorView.isHidden = !showBrowser
+        if mode == .browser && !videoAllowed {
+            banner.text = "Görüntü park halindeyken açılır, ses devam ediyor" + (title.isEmpty ? "" : "\n\(title)")
+            banner.isHidden = false
+        } else {
+            banner.isHidden = true
+        }
+    }
+
+    // MARK: İmleç
+
+    func moveCursor(dx: CGFloat, dy: CGFloat) {
+        guard let p = cursorPoint else { return }
+        setCursor(CGPoint(x: p.x + dx, y: p.y + dy))
+    }
+
+    private func setCursor(_ p: CGPoint) {
+        let size = browserContainer.bounds.size
+        let clamped = CGPoint(x: min(max(0, p.x), max(0, size.width - 1)),
+                              y: min(max(0, p.y), max(0, size.height - 1)))
+        cursorPoint = clamped
+        cursorView.center = clamped
+        browserContainer.bringSubviewToFront(cursorView)
+    }
+
+    // MARK: Harita
+
+    func recenter() { mapView.setUserTrackingMode(.follow, animated: true) }
+    func follow() { mapView.setUserTrackingMode(.followWithHeading, animated: true) }
+
+    func showRoute(_ route: MKRoute) {
+        mapView.removeOverlays(mapView.overlays)
+        mapView.addOverlay(route.polyline)
+        mapView.setVisibleMapRect(route.polyline.boundingMapRect,
+                                  edgePadding: UIEdgeInsets(top: 60, left: 60, bottom: 60, right: 60),
+                                  animated: true)
+    }
+
+    func clearRoute() {
+        mapView.removeOverlays(mapView.overlays)
+        recenter()
+    }
+
+    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let r = MKPolylineRenderer(polyline: line)
+        r.strokeColor = .systemBlue
+        r.lineWidth = 7
+        return r
+    }
+}
+
+final class PaddedLabel: UILabel {
+    var insets = UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
+    override var intrinsicContentSize: CGSize {
+        let s = super.intrinsicContentSize
+        return CGSize(width: s.width + insets.left + insets.right, height: s.height + insets.top + insets.bottom)
+    }
+}

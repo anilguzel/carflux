@@ -9,7 +9,7 @@ extension CarSession {
         guard svc.isConfigured else {
             let info = CPListItem(text: "TV hesabı ekli değil", detailText: "Telefonda TV sekmesinden ekle",
                                   image: UIImage(systemName: "tv.slash"))
-            ic.pushTemplate(CPListTemplate(title: "TV", sections: [CPListSection(items: [info])]), animated: true, completion: nil)
+            ic.pushTemplate(CPListTemplate(title: "TV", sections: [CPListSection(items: [info])]), animated: true, completion: { _, _ in })
             return
         }
         if svc.channels.isEmpty {
@@ -38,7 +38,7 @@ extension CarSession {
         }.filter { !($0.detailText ?? "").hasPrefix("0 ") }
         let room = max(0, CPListTemplate.maximumItemCount - sections.reduce(0) { $0 + $1.items.count })
         sections.append(CPListSection(items: Array(cats.prefix(room)), header: "Kategoriler", sectionIndexTitle: nil))
-        ic.pushTemplate(CPListTemplate(title: "TV", sections: sections), animated: true, completion: nil)
+        ic.pushTemplate(CPListTemplate(title: "TV", sections: sections), animated: true, completion: { _, _ in })
     }
 
     private func showChannels(in cat: TVCategory) {
@@ -46,7 +46,7 @@ extension CarSession {
         let list = IPTVService.shared.channels(in: cat.id)
         let items = list.prefix(CPListTemplate.maximumItemCount).map { channelItem($0, list: list) }
         ic.pushTemplate(CPListTemplate(title: cat.name, sections: [CPListSection(items: Array(items))]),
-                        animated: true, completion: nil)
+                        animated: true, completion: { _, _ in })
     }
 
     func channelItem(_ c: TVChannel, list: [TVChannel]) -> CPListItem {
@@ -63,7 +63,7 @@ extension CarSession {
     func playChannel(_ c: TVChannel, list: [TVChannel]) {
         TVPlayer.shared.play(c, in: list)
         mode = .tv
-        interfaceController?.popToRootTemplate(animated: true, completion: nil)
+        interfaceController?.popToRootTemplate(animated: true, completion: { _, _ in })
     }
 
     func channelSearchResults(_ text: String) -> [CPListItem] {

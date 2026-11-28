@@ -292,13 +292,13 @@ final class CarSession: NSObject, ObservableObject {
         let items: [CPListItem] = CarMode.allCases.map { m in
             let li = CPListItem(text: m.title, detailText: m == mode ? "Şu an açık" : nil, image: UIImage(systemName: m.icon))
             li.handler = { [weak self] _, done in
-                ic.popTemplate(animated: true, completion: nil)
+                ic.popTemplate(animated: true, completion: { _, _ in })
                 done()
                 self?.switchMode(to: m)
             }
             return li
         }
-        ic.pushTemplate(CPListTemplate(title: "Bölüm", sections: [CPListSection(items: items)]), animated: true, completion: nil)
+        ic.pushTemplate(CPListTemplate(title: "Bölüm", sections: [CPListSection(items: items)]), animated: true, completion: { _, _ in })
     }
 
     func switchMode(to m: CarMode) {
@@ -309,6 +309,7 @@ final class CarSession: NSObject, ObservableObject {
     }
 
     func interfaceControllerPopToRoot() {
-        interfaceController?.popToRootTemplate(animated: false, completion: nil)
+        guard let ic = interfaceController, ic.templates.count > 1 else { return }
+        ic.popToRootTemplate(animated: false, completion: { _, _ in })
     }
 }

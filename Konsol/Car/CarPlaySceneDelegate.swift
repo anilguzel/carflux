@@ -12,7 +12,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         carVC = vc
 
         let map = CPMapTemplate()
-        interfaceController.setRootTemplate(map, animated: false, completion: nil)
+        interfaceController.setRootTemplate(map, animated: false, completion: { _, _ in })
         CarSession.shared.attach(scene: templateApplicationScene, interfaceController: interfaceController,
                                  carVC: vc, mapTemplate: map)
     }

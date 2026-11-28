@@ -196,7 +196,7 @@ extension CarSession {
             let browseItems: [CPListItem] = browse.map { title, icon, url in
                 let li = CPListItem(text: title, detailText: nil, image: UIImage(systemName: icon))
                 li.handler = { [weak self] _, done in
-                    ic.popTemplate(animated: true, completion: nil)
+                    ic.popTemplate(animated: true, completion: { _, _ in })
                     done()
                     guard let self else { return }
                     if url.isEmpty { self.presentCarSearch(kind: .video); return }
@@ -211,7 +211,7 @@ extension CarSession {
                 let item = CPListItem(text: v.title, detailText: nil, image: UIImage(systemName: "play.rectangle"))
                 item.handler = { [weak self] _, completion in
                     self?.play(v)
-                    ic.popTemplate(animated: true, completion: nil)
+                    ic.popTemplate(animated: true, completion: { _, _ in })
                     completion()
                 }
                 self.loadThumbnail(v, into: item)
@@ -223,7 +223,7 @@ extension CarSession {
                     // Sayfanın aşağısını yükle ve listeyi yenile.
                     let more = CPListItem(text: "Daha fazla video", detailText: nil, image: UIImage(systemName: "arrow.down.circle"))
                     more.handler = { [weak self] _, done in
-                        ic.popTemplate(animated: false, completion: nil)
+                        ic.popTemplate(animated: false, completion: { _, _ in })
                         done()
                         guard let self else { return }
                         self.browser.loadMore()
@@ -242,7 +242,7 @@ extension CarSession {
                 sections.insert(CPListSection(items: [info], header: "Giriş gerekli", sectionIndexTitle: nil), at: 0)
             }
             let list = CPListTemplate(title: title, sections: sections)
-            ic.pushTemplate(list, animated: true, completion: nil)
+            ic.pushTemplate(list, animated: true, completion: { _, _ in })
         }
     }
 
@@ -284,7 +284,7 @@ extension CarSession {
         carSearchText = ""
         let search = CPSearchTemplate()
         search.delegate = self
-        ic.pushTemplate(search, animated: true, completion: nil)
+        ic.pushTemplate(search, animated: true, completion: { _, _ in })
     }
 
     /// Araçta seçilen hedef: tercihe göre başlat, "her seferinde sor" ise araçta sor.
@@ -298,14 +298,14 @@ extension CarSession {
         let items: [CPListItem] = options.map { title, action in
             let li = CPListItem(text: title, detailText: nil)
             li.handler = { _, done in
-                ic.popTemplate(animated: true, completion: nil)
+                ic.popTemplate(animated: true, completion: { _, _ in })
                 action()
                 done()
             }
             return li
         }
         let list = CPListTemplate(title: item.name ?? "Hedef", sections: [CPListSection(items: items)])
-        ic.pushTemplate(list, animated: true, completion: nil)
+        ic.pushTemplate(list, animated: true, completion: { _, _ in })
     }
 }
 
@@ -336,7 +336,7 @@ extension CarSession: CPSearchTemplateDelegate {
             return
         }
         guard let m = item.userInfo as? MKMapItem else { return }
-        interfaceController?.popTemplate(animated: true, completion: nil)
+        interfaceController?.popTemplate(animated: true, completion: { _, _ in })
         carGo(to: m)
     }
 
@@ -353,13 +353,13 @@ extension CarSession: CPSearchTemplateDelegate {
             NavigationManager.shared.searchPlaces(text) { [weak self] items in
                 DispatchQueue.main.async {
                     guard let self, let first = items.first else { return }
-                    self.interfaceController?.popTemplate(animated: true, completion: nil)
+                    self.interfaceController?.popTemplate(animated: true, completion: { _, _ in })
                     self.carGo(to: first)
                 }
             }
             return
         }
-        interfaceController?.popTemplate(animated: true, completion: nil)
+        interfaceController?.popTemplate(animated: true, completion: { _, _ in })
         browser.setFullscreen(false)
         browser.open(text)
         mode = .browser

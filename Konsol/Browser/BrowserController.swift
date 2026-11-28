@@ -422,17 +422,21 @@ final class BrowserController: NSObject, ObservableObject {
     /// Kalıcı kenar boşlukları (dock, köşeler). CarPlay çubukları göründükçe güvenli alan geçici
     /// büyür; video bununla zıplamasın diye o ekran boyutunda görülen en küçük boşluklar kullanılır.
     private var insetsFor: CGSize = .zero
-    private var minInsets = UIEdgeInsets.zero
+    private var stable: UIEdgeInsets?
+    /// CarPlay üst çubuğu ve sağ düğmeler görünür mü (CarSession bildirir).
+    var carBarsVisible = false
     private func stableInsets(_ win: UIWindow) -> UIEdgeInsets {
         let i = win.safeAreaInsets
-        if win.bounds.size != insetsFor {
-            insetsFor = win.bounds.size
-            minInsets = i
-        } else {
-            minInsets = UIEdgeInsets(top: min(minInsets.top, i.top), left: min(minInsets.left, i.left),
-                                     bottom: min(minInsets.bottom, i.bottom), right: min(minInsets.right, i.right))
+        if win.bounds.size != insetsFor { insetsFor = win.bounds.size; stable = nil }
+        if !carBarsVisible {
+            // Çubuklar gizliyken görülen boşluklar kalıcıdır (dock, köşeler).
+            stable = i
+        } else if stable == nil {
+            // Çubuklar açıkken ilk tahmin: üst/alt çubuk boşluğunu sayma, sağdaki dar düğme
+            // sütununu (~40 pt) sayma; daha geniş sağ boşluk sağdaki dock'tur.
+            stable = UIEdgeInsets(top: 0, left: i.left, bottom: 0, right: i.right > 44 ? i.right : 0)
         }
-        return minInsets
+        return stable ?? i
     }
 
     /// Görünen alan, sayfa (CSS px) koordinatlarında. Sayfa `leftInset` kadar sağa itildiği için

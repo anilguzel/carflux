@@ -389,6 +389,9 @@ extension CarSession {
         carVC?.panMap(by: d)
     }
 
+    @objc func mapTemplateDidShowNavigationBar(_ mapTemplate: CPMapTemplate) { browser.carBarsVisible = true }
+    @objc func mapTemplateDidDismissNavigationBar(_ mapTemplate: CPMapTemplate) { browser.carBarsVisible = false }
+
     @objc func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) { rebuildButtons() }
     @objc func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { rebuildButtons() }
 

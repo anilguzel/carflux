@@ -3,6 +3,12 @@ import WebKit
 import Combine
 
 /// Araç ekranındaki tarayıcı. Telefon kumandası tüm komutları buradan verir.
+/// CarPlay çubukları görünüp kaybolurken güvenli alan değişiyor; WKWebView buna göre
+/// görünür alanı yeniden hesaplayıp tam ekran videoyu zıplatıyordu. Yerleşimi kapsayıcı belirler.
+final class CarWebView: WKWebView {
+    override var safeAreaInsets: UIEdgeInsets { .zero }
+}
+
 struct WebVideo {
     let id: String
     let title: String
@@ -19,6 +25,7 @@ final class BrowserController: NSObject, ObservableObject {
     let webView: WKWebView
     private var loadedOnce = false
     private var titleObservation: NSKeyValueObservation?
+    private var urlObservation: NSKeyValueObservation?
 
     override init() {
         let cfg = WKWebViewConfiguration()
@@ -26,7 +33,7 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = false
         cfg.userContentController.addUserScript(FullscreenScript.userScript)
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
+        webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
         webView.navigationDelegate = self
         // CarPlay güvenli alan boşlukları sayfayı kaydırıp kesiyordu.
@@ -34,6 +41,10 @@ final class BrowserController: NSObject, ObservableObject {
         webView.scrollView.contentInset = .zero
         webView.isOpaque = false
         webView.backgroundColor = .black
+        urlObservation = webView.observe(\.url) { wv, _ in
+            guard let u = wv.url, u.host?.hasSuffix("youtube.com") == true else { return }
+            UserDefaults.standard.set(u.absoluteString, forKey: "lastURL")
+        }
         titleObservation = webView.observe(\.title) { [weak self] wv, _ in
             DispatchQueue.main.async { self?.title = wv.title ?? "" }
         }
@@ -44,7 +55,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// Veri harcamamak için sayfa ancak tarayıcı ilk kez açılınca yüklenir.
     func loadHomeIfNeeded() {
         guard !loadedOnce else { return }
-        home()
+        // Kaldığın yerden devam: son açık YouTube sayfası.
+        if let s = UserDefaults.standard.string(forKey: "lastURL"), let u = URL(string: s) { load(u) } else { home() }
     }
 
     func home() { load(AppConfig.homeURL) }

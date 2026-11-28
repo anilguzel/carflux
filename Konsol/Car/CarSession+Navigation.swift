@@ -148,23 +148,42 @@ extension CarSession {
 
     // MARK: Video listesi
 
-    func showVideoList(retries: Int = 2) {
+    /// YouTube menüsü: üstte gözat kısayolları, altında sayfadaki videolar (küçük resimli).
+    /// Tek dokunuşla her şey; web sayfasında gezinmeye gerek kalmaz.
+    func showVideoList(retries: Int = 2, emptyHint: String? = nil) {
         guard let ic = interfaceController else { return }
         browser.listVideos { [weak self] videos in
             guard let self else { return }
-            if videos.isEmpty {
-                if retries > 0 {
-                    // YouTube sonuçları sayfa yüklendikten sonra çiziliyor; biraz bekle.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.showVideoList(retries: retries - 1) }
-                } else {
-                    let ok = CPAlertAction(title: "Tamam", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) }
-                    ic.presentTemplate(CPAlertTemplate(titleVariants: ["Bu sayfada video bulunamadı"], actions: [ok]),
-                                       animated: true, completion: nil)
+            if videos.isEmpty && retries > 0 {
+                // YouTube sonuçları sayfa yüklendikten sonra çiziliyor; biraz bekle.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    self.showVideoList(retries: retries - 1, emptyHint: emptyHint)
                 }
                 return
             }
-            let limit = min(videos.count, CPListTemplate.maximumItemCount)
-            let items: [CPListItem] = videos.prefix(limit).map { v in
+
+            let browse: [(String, String, String)] = [
+                ("Ara", "magnifyingglass", ""),
+                ("Ana sayfa", "house", "https://m.youtube.com/"),
+                ("Abonelikler", "play.square.stack", "https://m.youtube.com/feed/subscriptions"),
+                ("Geçmiş", "clock.arrow.circlepath", "https://m.youtube.com/feed/history"),
+                ("Oynatma listeleri", "list.bullet.rectangle", "https://m.youtube.com/feed/library"),
+            ]
+            let browseItems: [CPListItem] = browse.map { title, icon, url in
+                let li = CPListItem(text: title, detailText: nil, image: UIImage(systemName: icon))
+                li.handler = { [weak self] _, done in
+                    ic.popTemplate(animated: true, completion: nil)
+                    done()
+                    guard let self else { return }
+                    if url.isEmpty { self.presentCarSearch(kind: .video); return }
+                    self.openFeed(url, title: title)
+                }
+                return li
+            }
+
+            var sections = [CPListSection(items: browseItems, header: "Gözat", sectionIndexTitle: nil)]
+            let room = max(0, CPListTemplate.maximumItemCount - browseItems.count)
+            let videoItems: [CPListItem] = videos.prefix(room).map { v in
                 let item = CPListItem(text: v.title, detailText: nil, image: UIImage(systemName: "play.rectangle"))
                 item.handler = { [weak self] _, completion in
                     self?.play(v)
@@ -174,8 +193,27 @@ extension CarSession {
                 self.loadThumbnail(v, into: item)
                 return item
             }
-            let list = CPListTemplate(title: "Videolar", sections: [CPListSection(items: items)])
+            if !videoItems.isEmpty {
+                sections.insert(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil), at: 0)
+            }
+            let list = CPListTemplate(title: "YouTube", sections: sections)
+            if videoItems.isEmpty, let hint = emptyHint {
+                list.emptyViewSubtitleVariants = [hint]
+            }
             ic.pushTemplate(list, animated: true, completion: nil)
+        }
+    }
+
+    /// Bir YouTube akışını aç ve videolarını listele.
+    private func openFeed(_ url: String, title: String) {
+        guard let u = URL(string: url) else { return }
+        browser.setFullscreen(false)
+        browser.open(url: u)
+        mode = .browser
+        let needsAccount = url.contains("/feed/") && !GoogleAccount.shared.isConnected
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            self?.showVideoList(retries: 3,
+                                emptyHint: needsAccount ? "\(title) için telefondan Ayarlar → Google ile bağlan" : nil)
         }
     }
 

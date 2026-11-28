@@ -11,6 +11,7 @@ final class CarSession: NSObject, ObservableObject {
     @Published var mode: CarMode = .map {
         didSet {
             if mode == .browser { browser.loadHomeIfNeeded() }
+            if mode == .map && !NavigationManager.shared.isNavigating { carVC?.recenter() }
             refresh()
         }
     }

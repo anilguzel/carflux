@@ -64,8 +64,8 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
         let safe = view.safeAreaLayoutGuide
         safeConstraints = [
-            // Sol güvenli alan boşluğu boş kalıyordu; o alanı da kullan.
-            browserContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            // Sol güvenli alan = CarPlay kenar çubuğu (pencerenin üstünde duruyor); altına girme.
+            browserContainer.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
             browserContainer.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
             browserContainer.topAnchor.constraint(equalTo: safe.topAnchor),
             browserContainer.bottomAnchor.constraint(equalTo: safe.bottomAnchor),

@@ -44,8 +44,9 @@ final class BrowserController: NSObject, ObservableObject {
         webView.scrollView.showsHorizontalScrollIndicator = false
         webView.scrollView.bouncesZoom = false
         // Sayfa yatayda kaymasın (sol kenar kesiliyordu).
-        offsetObservation = webView.scrollView.observe(\.contentOffset) { sv, _ in
-            if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
+        offsetObservation = webView.scrollView.observe(\.contentOffset) { [weak self] sv, _ in
+            let x = -(self?.leftInset ?? 0)
+            if sv.contentOffset.x != x { sv.contentOffset.x = x }
         }
         webView.isOpaque = false
         webView.backgroundColor = .black
@@ -91,11 +92,30 @@ final class BrowserController: NSObject, ObservableObject {
     private var reloadedFor: CGSize = .zero
     private var zoomTimer: Timer?
 
+    /// CarPlay kenar çubuğu pencerenin üstünde duruyor ve WebKit o şeridi çizmiyor.
+    /// Sayfayı bu kadar sağa itiyoruz ki sol kenarı (logo, menü) görünür kalsın.
+    private(set) var leftInset: CGFloat = 0
+
+    private func updateLeftInset() {
+        guard let window = webView.window else { return }
+        let minX = webView.convert(webView.bounds, to: nil).minX
+        let inset = max(0, window.safeAreaInsets.left - minX)
+        guard inset != leftInset else { return }
+        leftInset = inset
+        let sv = webView.scrollView
+        sv.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: 0)
+        sv.contentOffset.x = -inset
+    }
+
+    /// Sayfanın gerçekten görünen genişliği (pt).
+    private var pageWidth: CGFloat { max(1, webView.bounds.width - leftInset) }
+
     func fitToWidth() {
         let sv = webView.scrollView
         if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
         if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
-        let w = webView.bounds.width
+        if webView.transform.isIdentity { updateLeftInset() }
+        let w = pageWidth
         if w > 50 {
             webView.callAsyncJavaScript("if (window.konsolViewport) window.konsolViewport(w);",
                                         arguments: ["w": Double(w)], in: nil, in: .page) { [weak self] _ in
@@ -115,16 +135,8 @@ final class BrowserController: NSObject, ObservableObject {
                 "return document.querySelector('ytm-pivot-bar-renderer, header') ? Math.round(document.querySelector('ytm-pivot-bar-renderer, header').getBoundingClientRect().width) : innerWidth",
                 arguments: [:], in: nil, in: .page) { r in
                 guard let w = (try? r.get()) as? Double else { return }
-                self.webView.callAsyncJavaScript(
-                    "const l=document.querySelector('ytm-home-logo, .mobile-topbar-header-endpoint, #home-icon');const r=l?l.getBoundingClientRect():null;return r?[Math.round(r.left),Math.round(r.width)].join(','):'none'",
-                    arguments: [:], in: nil, in: .page) { r2 in
-                    let win = self.webView.convert(self.webView.bounds, to: nil)
-                    NSLog("[KonsolDBG] logo=%@ webInWindow=%@ winSafe=%@ svSafe=%@", String(describing: try? r2.get()),
-                          NSCoder.string(for: win), NSCoder.string(for: self.webView.window?.safeAreaInsets ?? .zero),
-                          NSCoder.string(for: self.webView.scrollView.safeAreaInsets))
-                }
                 // Hâlâ taşıyorsa ve video oynamıyorsa sayfayı yeni boyutla yeniden yükle.
-                if w > sizeNow.width + 4 && !self.videoFullscreen && self.reloadedFor != sizeNow {
+                if w > self.pageWidth + 4 && !self.videoFullscreen && self.reloadedFor != sizeNow {
                     self.reloadedFor = sizeNow
                     self.webView.reload()
                 }
@@ -192,7 +204,8 @@ final class BrowserController: NSObject, ObservableObject {
 
     /// `point`, web görünümünün kendi koordinatlarında (pt).
     func click(at screenPoint: CGPoint) {
-        let point = pagePoint(screenPoint)
+        let p0 = pagePoint(screenPoint)
+        let point = CGPoint(x: p0.x - leftInset, y: p0.y)
         run("""
         const r = window.innerWidth / vw;
         const cx = x * r, cy = y * r;
@@ -205,12 +218,13 @@ final class BrowserController: NSObject, ObservableObject {
         el.dispatchEvent(new MouseEvent('mouseup', o));
         if (el.focus) el.focus();
         el.click();
-        """, args: ["x": Double(point.x), "y": Double(point.y), "vw": Double(max(1, webView.bounds.width))])
+        """, args: ["x": Double(point.x), "y": Double(point.y), "vw": Double(pageWidth)])
     }
 
     /// İmlecin altındaki kaydırılabilir alanı kaydırır (yoksa sayfanın kendisini).
     /// Sitelerin çoğu iç kaydırma kutusu kullandığı için yerel scrollView yetmiyor.
-    func scroll(by dy: CGFloat, at point: CGPoint) {
+    func scroll(by dy: CGFloat, at screenPoint: CGPoint) {
+        let point = CGPoint(x: screenPoint.x - leftInset, y: screenPoint.y)
         run("""
         const r = window.innerWidth / vw;
         let el = document.elementFromPoint(x * r, y * r);
@@ -223,7 +237,7 @@ final class BrowserController: NSObject, ObservableObject {
           ? el : (document.scrollingElement || document.documentElement);
         target.scrollBy(0, dy * r);
         """, args: ["x": Double(point.x), "y": Double(point.y), "dy": Double(dy),
-                    "vw": Double(max(1, webView.bounds.width))])
+                    "vw": Double(pageWidth)])
     }
 
     // MARK: Tam ekran video
@@ -257,8 +271,8 @@ final class BrowserController: NSObject, ObservableObject {
                let x = d["x"] as? Double, let y = d["y"] as? Double,
                let w = d["w"] as? Double, let h = d["h"] as? Double, let iw = d["iw"] as? Double, iw > 0 {
                 let size = self.webView.bounds.size
-                let k = size.width / iw   // CSS px → pt
-                let rect = CGRect(x: x * k, y: y * k, width: w * k, height: h * k)
+                let k = self.pageWidth / iw   // CSS px → pt
+                let rect = CGRect(x: x * k + self.leftInset, y: y * k, width: w * k, height: h * k)
                 let s = min(size.width / rect.width, size.height / rect.height)
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
                 let t = CGPoint(x: -s * (rect.midX - c.x), y: -s * (rect.midY - c.y))

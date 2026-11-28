@@ -111,7 +111,8 @@ final class ParkGateTests: XCTestCase {
 
 final class CalloutPlannerTests: XCTestCase {
     func testShortStepGetsOnlyNearCallout() {
-        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 200), [])
+        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 120), [])
+        XCTAssertEqual(CalloutPlanner.plan(stepDistance: 200), [100])
         XCTAssertEqual(CalloutPlanner.plan(stepDistance: 400), [300, 100])
         XCTAssertEqual(CalloutPlanner.plan(stepDistance: 5000), [1000, 300, 100])
     }

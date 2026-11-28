@@ -130,7 +130,11 @@ extension CarSession {
             // Görüntü kapalı (sürüş): yalnızca ses kontrolü
             map.mapButtons = [mapButton("playpause.fill") { [weak self] in self?.browser.playPause() }]
         } else {
-            map.mapButtons = [mapButton("location.fill") { [weak self] in self?.carVC?.recenter() }]
+            map.mapButtons = [
+                mapButton("plus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: true) },
+                mapButton("minus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: false) },
+                mapButton("location.fill") { [weak self] in self?.carVC?.recenter() },
+            ]
         }
     }
 

@@ -206,6 +206,8 @@ struct RemoteView: View {
         }
     }
 
+    @State private var homeFallbackTried = false
+
     private var emptyText: String {
         if (feed == .subs || feed == .history) && !GoogleAccount.shared.isConnected {
             return "Bunun için Google hesabını bağla (sağ üstte ayarlar)."
@@ -250,6 +252,7 @@ struct RemoteView: View {
 
     private func open(_ f: Feed) {
         feed = f
+        homeFallbackTried = false
         if let url = f.url {
             browser.setFullscreen(false)
             browser.open(url: url)
@@ -281,6 +284,14 @@ struct RemoteView: View {
             let list: [WebVideo] = await withCheckedContinuation { c in browser.listVideos { c.resume(returning: $0) } }
             if !list.isEmpty { videos = list; return }
             if attempt < retries { try? await Task.sleep(for: .seconds(1.2)) }
+        }
+        // Yeni kurulumda (izleme geçmişi yok) YouTube ana sayfası boş geliyor:
+        // popüler videolarla doldur.
+        if feed == .home, !homeFallbackTried {
+            homeFallbackTried = true
+            browser.open("popüler videolar")
+            try? await Task.sleep(for: .seconds(1.5))
+            await fetchVideos(retries: 4)
         }
     }
 

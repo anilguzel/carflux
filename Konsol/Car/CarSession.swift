@@ -308,6 +308,9 @@ final class CarSession: NSObject, ObservableObject {
         // Üst çubuk yeniden kurulurken şablon eklemek sessizce düşebiliyor; kısa bekle.
         if m == .tv && videoAllowed && TVPlayer.shared.channel == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                #if DEBUG
+                print("TVLIST mode=\(String(describing: self?.mode)) ch=\(TVPlayer.shared.channel?.name ?? "nil") tpl=\(self?.interfaceController?.templates.count ?? -1) n=\(IPTVService.shared.channels.count) cfg=\(IPTVService.shared.isConfigured)")
+                #endif
                 guard let self, self.mode == .tv, TVPlayer.shared.channel == nil,
                       (self.interfaceController?.templates.count ?? 0) <= 1 else { return }
                 self.showChannelList()

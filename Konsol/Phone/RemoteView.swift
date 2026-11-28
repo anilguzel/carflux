@@ -83,12 +83,6 @@ struct RemoteView: View {
             Circle().fill(status.color).frame(width: 10, height: 10)
             Text(status.text).font(.subheadline).lineLimit(1)
             Spacer()
-            Picker("Mod", selection: $car.mode) {
-                Text("Harita").tag(CarMode.map)
-                Text("YouTube").tag(CarMode.browser)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 160)
             Button { showSettings = true } label: { Image(systemName: "gearshape") }
         }
     }
@@ -121,6 +115,8 @@ struct RemoteView: View {
             HStack(spacing: 10) {
                 pill(browser.videoFullscreen ? "Küçült" : "Büyüt",
                      browser.videoFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
+                    // Büyütmek videoyu araç ekranında öne getirir.
+                    if !browser.videoFullscreen { car.mode = .browser }
                     browser.toggleFullscreen()
                 }
                 pill("Liste", "list.bullet.rectangle") {

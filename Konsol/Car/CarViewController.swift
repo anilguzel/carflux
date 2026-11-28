@@ -107,6 +107,15 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
     // MARK: Harita
 
+    /// Araç ekranında sürükleme (CPMapTemplate pan) → haritayı kaydır.
+    func panMap(by d: CGPoint) {
+        mapView.userTrackingMode = .none
+        let p = CGPoint(x: mapView.bounds.midX - d.x, y: mapView.bounds.midY - d.y)
+        mapView.setCenter(mapView.convert(p, toCoordinateFrom: mapView), animated: false)
+    }
+
+    var browserCenter: CGPoint { CGPoint(x: browserContainer.bounds.midX, y: browserContainer.bounds.midY) }
+
     func recenter() { mapView.setUserTrackingMode(.follow, animated: true) }
     func follow() { mapView.setUserTrackingMode(.followWithHeading, animated: true) }
 

@@ -10,6 +10,7 @@ CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, d
   - Hız ~5 km/s'yi geçtiği an görüntü kapanır, harita gelir, **ses kesintisiz devam eder**. Tekrar durunca yeniden onay gerekir.
   - Emin olunamayan her durumda (GPS yok veya zayıf, izin yok, veri eski) araç hareket halinde sayılır.
 - **Harita uygulaması seçimi:** Telefonda bir yer seçince sorar: Konsol (araç ekranı), Apple Haritalar, Google Maps, Waze, Yandex (yalnızca kurulu olanlar listelenir). CarPlay bağlıysa seçilen uygulama araç ekranında açılmaya çalışılır, olmazsa telefonda açılır.
+- **Araç ekranında dokunmatik:** sürükleyerek sayfayı ya da haritayı kaydır; sağdaki butonlar: tam ekran/küçült, **Videolar** (sayfadaki videolar küçük resimli yerel liste olarak, dokununca tam ekran oynar), oynat/durdur; üstte **Ara** (araç klavyesiyle YouTube araması → sonuç listesi).
 - **Telefon = kumanda:** Trackpad (sürükle: imleç, dokun: tıkla, sağ şerit ya da 2 parmak: kaydır), **tam ekran video** tuşu (araç ekranında da "Tam ekran" butonu), arama/adres çubuğu, geri/ileri, ±10 sn, oynat/durdur, araç ekranına yazı yazma.
 
 ## 1. Apple tarafı (bir kerelik)

@@ -3,6 +3,13 @@ import WebKit
 import Combine
 
 /// Araç ekranındaki tarayıcı. Telefon kumandası tüm komutları buradan verir.
+struct WebVideo {
+    let id: String
+    let title: String
+    let url: URL
+    var thumbnail: URL? { URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg") }
+}
+
 final class BrowserController: NSObject, ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var videoFullscreen = false
@@ -48,6 +55,42 @@ final class BrowserController: NSObject, ObservableObject {
         } else if var c = URLComponents(string: AppConfig.searchURL) {
             c.queryItems = [URLQueryItem(name: "search_query", value: text)]
             if let url = c.url { load(url) }
+        }
+    }
+
+    func open(url: URL) { load(url) }
+
+    /// Sayfadaki YouTube videolarını (başlık + adres) toplar; araçta yerel liste için.
+    func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
+        let js = """
+        const seen = new Set(), out = [];
+        for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
+          const href = new URL(a.getAttribute('href'), location.href).href;
+          const m = href.match(/[?&]v=([\\w-]{11})/) || href.match(/\\/shorts\\/([\\w-]{11})/);
+          if (!m || seen.has(m[1])) continue;
+          let title = (a.getAttribute('aria-label') || a.title || a.innerText || '').trim().split('\\n').filter(Boolean)[0] || '';
+          if (!title) {
+            const box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-shorts-lockup-view-model');
+            const h = box && box.querySelector('h3, .media-item-headline');
+            if (h) title = h.innerText.trim();
+          }
+          if (title.length < 2) continue;
+          seen.add(m[1]);
+          out.push({id: m[1], title: title.slice(0, 120), url: href});
+          if (out.length >= 30) break;
+        }
+        return out;
+        """
+        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
+            var videos: [WebVideo] = []
+            if case .success(let value) = result, let rows = value as? [[String: Any]] {
+                videos = rows.compactMap { r in
+                    guard let id = r["id"] as? String, let t = r["title"] as? String,
+                          let s = r["url"] as? String, let u = URL(string: s) else { return nil }
+                    return WebVideo(id: id, title: t, url: u)
+                }
+            }
+            DispatchQueue.main.async { done(videos) }
         }
     }
 

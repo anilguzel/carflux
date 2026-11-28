@@ -36,6 +36,11 @@ final class CarSession: NSObject, ObservableObject {
     private(set) weak var carVC: CarViewController?
     private(set) weak var mapTemplate: CPMapTemplate?
     private(set) weak var carScene: CPTemplateApplicationScene?
+    private(set) weak var interfaceController: CPInterfaceController?
+
+    // Dokunmatik (CarSession+Touch.swift)
+    var lastPan: CGPoint = .zero
+    var carSearchText = ""
 
     // Navigasyon (CarSession+Navigation.swift)
     var currentTrip: CPTrip?
@@ -83,16 +88,15 @@ final class CarSession: NSObject, ObservableObject {
 
     // MARK: Bağlantı
 
-    func attach(scene: CPTemplateApplicationScene, carVC vc: CarViewController, mapTemplate map: CPMapTemplate) {
+    func attach(scene: CPTemplateApplicationScene, interfaceController ic: CPInterfaceController,
+                carVC vc: CarViewController, mapTemplate map: CPMapTemplate) {
         carScene = scene
+        interfaceController = ic
         carVC = vc
         mapTemplate = map
         map.mapDelegate = self
         map.automaticallyHidesNavigationBar = false
 
-        let recenter = CPMapButton { [weak vc] _ in vc?.recenter() }
-        recenter.image = UIImage(systemName: "location.fill")
-        map.mapButtons = [recenter]
 
         vc.loadViewIfNeeded()
         vc.host(webView: browser.webView)
@@ -173,17 +177,16 @@ final class CarSession: NSObject, ObservableObject {
             guard let self else { return }
             self.mode = (self.mode == .map) ? .browser : .map
         }
-        map.leadingNavigationBarButtons = [toggle]
+        var leading = [toggle]
+        if mode == .browser && videoAllowed {
+            leading.append(CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch() })
+        }
+        map.leadingNavigationBarButtons = leading
+        updateMapButtons()
 
         var trailing: [CPBarButton] = []
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
-        }
-        if mode == .browser && videoAllowed {
-            let fs = browser.videoFullscreen
-            trailing.append(CPBarButton(title: fs ? "Küçült" : "Tam ekran") { [weak self] _ in
-                self?.browser.toggleFullscreen()
-            })
         }
         if mode == .browser && canConfirmPark {
             trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })

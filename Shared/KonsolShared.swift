@@ -98,13 +98,13 @@ struct KonsolActivityAttributes: ActivityAttributes {
 import SwiftUI
 
 enum Brand {
-    /// Ana vurgu: mercan (düğmeler, oynat, seçili ögeler).
-    static let accent = Color(red: 1.0, green: 0.38, blue: 0.36)
-    /// Vurgunun sıcak ucu (degradeler için).
-    static let accentWarm = Color(red: 1.0, green: 0.69, blue: 0.26)
-    /// Koyu zemin: gece mavisi → petrol.
-    static let night = Color(red: 0.05, green: 0.08, blue: 0.18)
-    static let petrol = Color(red: 0.02, green: 0.35, blue: 0.40)
+    /// Ana vurgu: Monte Carlo kırmızısı (düğmeler, oynat, seçili ögeler).
+    static let accent = Color(red: 0.89, green: 0.11, blue: 0.17)
+    /// Vurgunun koyu ucu (degradeler için).
+    static let accentWarm = Color(red: 0.70, green: 0.06, blue: 0.12)
+    /// Koyu zemin: siyah → koyu antrasit.
+    static let night = Color(red: 0.05, green: 0.05, blue: 0.06)
+    static let petrol = Color(red: 0.14, green: 0.10, blue: 0.12)
 
     static var accentGradient: LinearGradient {
         LinearGradient(colors: [accent, accentWarm], startPoint: .top, endPoint: .bottom)

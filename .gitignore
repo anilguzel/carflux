@@ -8,3 +8,5 @@ DerivedData/
 *.mobileprovision
 .DS_Store
 build/
+Config/KonsolWidgets-Info.plist
+Config/KonsolWidgets.entitlements

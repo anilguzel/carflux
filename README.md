@@ -86,3 +86,9 @@ Konumu hareket ettirmek için: **Features → Location → Freeway Drive** (gör
 | `Car/` | CarPlay sahnesi, `CarSession` (durum + butonlar), `+Navigation` (manevralar), `CarViewController` |
 | `Phone/` | Kumanda, trackpad, navigasyon ekranları |
 | `KonsolTests/` | Park mantığı birim testleri |
+
+## Widget ve Live Activity
+- `KonsolWidgets` uzantısı: ana ekran/CarPlay widget'ı (son video, oynat/durdur, videolar, harita) ve Live Activity (oynayan video ya da navigasyon).
+- Düğmeler `konsol://youtube|map|playpause|list` bağlantılarını açar.
+- App Group: `group.com.anil.konsol` (uygulama ve uzantıda açık olmalı).
+- TestFlight için `<BUNDLE_ID>.widgets` kimliğine ikinci bir provisioning profile gerekir.

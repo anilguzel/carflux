@@ -224,6 +224,8 @@ final class BrowserController: NSObject, ObservableObject {
             if self.isMuted != muted { self.isMuted = muted }
             if self.isPlaying != playing { self.isPlaying = playing }
             self.updateNowPlaying(elapsed: a[2], duration: a[3])
+            // Video sayfasındaysa widget ve Live Activity'yi güncelle.
+            if a[3] > 0 { LiveActivityManager.shared.showVideo(title: self.title, isPlaying: playing) }
         }
     }
 

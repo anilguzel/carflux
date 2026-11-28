@@ -76,7 +76,7 @@ final class BrowserController: NSObject, ObservableObject {
           const head = box && box.querySelector('h3, h4, .media-item-headline, [role="heading"]');
           let title = head ? head.innerText.trim() : '';
           if (isJunk(title)) title = (a.getAttribute('aria-label') || a.title || '').trim();
-          if (isJunk(title)) title = (a.innerText || '').split('\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
+          if (isJunk(title)) title = (a.innerText || '').split('\\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
           if (isJunk(title)) continue;
           seen.add(m[1]);
           (isShort ? shorts : long).push({id: m[1], title: title.slice(0, 120), url: href});

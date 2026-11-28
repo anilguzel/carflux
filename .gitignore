@@ -10,3 +10,4 @@ DerivedData/
 build/
 Config/KonsolWidgets-Info.plist
 Config/KonsolWidgets.entitlements
+.project-phone.yml

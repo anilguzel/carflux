@@ -89,6 +89,7 @@ final class BrowserController: NSObject, ObservableObject {
 
     /// Görünüm boyutu değişince sayfayı genişliğe sığdır.
     private var reloadedFor: CGSize = .zero
+    private var zoomTimer: Timer?
 
     func fitToWidth() {
         let sv = webView.scrollView
@@ -100,9 +101,9 @@ final class BrowserController: NSObject, ObservableObject {
                                         arguments: ["w": Double(w)], in: nil, in: .page) { [weak self] _ in
                 // WebKit yeni meta genişliğini ancak bir sonraki yerleşimde uygular; küçük bir dürtme.
                 guard let wv = self?.webView else { return }
-                let f = wv.frame
-                wv.frame = f.insetBy(dx: 0.5, dy: 0)
-                DispatchQueue.main.async { wv.frame = f }
+                let b = wv.bounds
+                wv.bounds = b.insetBy(dx: 0.5, dy: 0)
+                DispatchQueue.main.async { wv.bounds = b }
             }
         }
         // vw/vh birimleri ilk yerleşimdeki boyutta takılı kalıyordu (sayfa sol kenardan taşıyordu).
@@ -182,7 +183,8 @@ final class BrowserController: NSObject, ObservableObject {
     // MARK: İşaretçi
 
     /// `point`, web görünümünün kendi koordinatlarında (pt).
-    func click(at point: CGPoint) {
+    func click(at screenPoint: CGPoint) {
+        let point = pagePoint(screenPoint)
         run("""
         const r = window.innerWidth / vw;
         const cx = x * r, cy = y * r;
@@ -220,14 +222,55 @@ final class BrowserController: NSObject, ObservableObject {
 
     func toggleFullscreen() { setFullscreen(!videoFullscreen) }
 
+    /// Tam ekran: sayfanın CSS'ine dokunmadan, web görünümünü yerel olarak videoya yakınlaştırır.
+    /// Video konumu saniyede bir yeniden ölçülür (sayfa kayarsa ya da video değişirse takip eder).
     func setFullscreen(_ on: Bool) {
         videoFullscreen = on
-        webView.callAsyncJavaScript("return window.konsolFS ? window.konsolFS(on) : false;",
-                                    arguments: ["on": on], in: nil, in: .page) { [weak self] result in
-            var found = false
-            if case .success(let v) = result { found = (v as? Bool) ?? false }
-            DispatchQueue.main.async { self?.fullscreenHasVideo = !on || found }
+        zoomTimer?.invalidate()
+        zoomTimer = nil
+        if on {
+            updateVideoZoom(animated: true)
+            zoomTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                self?.updateVideoZoom(animated: true)
+            }
+        } else {
+            fullscreenHasVideo = true
+            UIView.animate(withDuration: 0.3) { self.webView.transform = .identity }
         }
+    }
+
+    private func updateVideoZoom(animated: Bool) {
+        webView.callAsyncJavaScript("return window.konsolVideoRect ? window.konsolVideoRect() : null;",
+                                    arguments: [:], in: nil, in: .page) { [weak self] result in
+            guard let self, self.videoFullscreen else { return }
+            var target = CGAffineTransform.identity
+            var found = false
+            if case .success(let v) = result, let d = v as? [String: Any],
+               let x = d["x"] as? Double, let y = d["y"] as? Double,
+               let w = d["w"] as? Double, let h = d["h"] as? Double, let iw = d["iw"] as? Double, iw > 0 {
+                let size = self.webView.bounds.size
+                let k = size.width / iw   // CSS px → pt
+                let rect = CGRect(x: x * k, y: y * k, width: w * k, height: h * k)
+                let s = min(size.width / rect.width, size.height / rect.height)
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                let t = CGPoint(x: -s * (rect.midX - c.x), y: -s * (rect.midY - c.y))
+                target = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: t.x, ty: t.y)
+                found = true
+            }
+            self.fullscreenHasVideo = found
+            guard target != self.webView.transform else { return }
+            if animated { UIView.animate(withDuration: 0.3) { self.webView.transform = target } }
+            else { self.webView.transform = target }
+        }
+    }
+
+    /// Ekrandaki bir noktayı (yakınlaştırma uygulanmışsa geri çevirip) sayfa noktasına dönüştürür.
+    private func pagePoint(_ p: CGPoint) -> CGPoint {
+        let t = webView.transform
+        guard !t.isIdentity else { return p }
+        let c = CGPoint(x: webView.bounds.midX, y: webView.bounds.midY)
+        let v = CGPoint(x: p.x - c.x, y: p.y - c.y).applying(t.inverted())
+        return CGPoint(x: v.x + c.x, y: v.y + c.y)
     }
 
     // MARK: Klavye

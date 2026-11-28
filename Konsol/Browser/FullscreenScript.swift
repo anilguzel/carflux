@@ -85,6 +85,14 @@ enum FullscreenScript {
       window.addEventListener('resize', () => {
         if (document.documentElement.classList.contains('konsol-fs')) tag();
       });
+      // Yerel yakınlaştırma için: ana videonun sayfadaki konumu.
+      window.konsolVideoRect = function () {
+        const v = pick();
+        if (!v) return null;
+        const r = v.getBoundingClientRect();
+        if (r.width < 20 || r.height < 20) return null;
+        return { x: r.left, y: r.top, w: r.width, h: r.height, iw: window.innerWidth };
+      };
       window.konsolFS = function (on) {
         const h = document.documentElement;
         if (on) {

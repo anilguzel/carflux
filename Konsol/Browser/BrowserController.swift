@@ -13,6 +13,8 @@ struct WebVideo {
 final class BrowserController: NSObject, ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var videoFullscreen = false
+    /// Tam ekran açık ama sayfada video bulunamadıysa false.
+    @Published private(set) var fullscreenHasVideo = true
 
     let webView: WKWebView
     private var loadedOnce = false
@@ -157,7 +159,12 @@ final class BrowserController: NSObject, ObservableObject {
 
     func setFullscreen(_ on: Bool) {
         videoFullscreen = on
-        run("if (window.konsolFS) window.konsolFS(on);", args: ["on": on])
+        webView.callAsyncJavaScript("return window.konsolFS ? window.konsolFS(on) : false;",
+                                    arguments: ["on": on], in: nil, in: .page) { [weak self] result in
+            var found = false
+            if case .success(let v) = result { found = (v as? Bool) ?? false }
+            DispatchQueue.main.async { self?.fullscreenHasVideo = !on || found }
+        }
     }
 
     // MARK: Klavye

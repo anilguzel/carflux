@@ -14,6 +14,13 @@ struct RemoteView: View {
             searchBar
             mediaButtons
 
+            if browser.videoFullscreen && !browser.fullscreenHasVideo {
+                Label("Tam ekran açık ama sayfada video yok. Bir video aç, otomatik büyür.",
+                      systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             #if targetEnvironment(simulator)
             Toggle("Sürüş modunu dene (simülatör)", isOn: $car.simulatorDriving)
                 .font(.subheadline)

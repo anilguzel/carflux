@@ -10,14 +10,18 @@ enum FullscreenScript {
     (function () {
       if (window.konsolFS) return;
       const css = `
-        html.konsol-fs, html.konsol-fs body { overflow: hidden !important; background: #000 !important; }
-        html.konsol-fs body * { visibility: hidden !important; }
-        html.konsol-fs .konsol-anc { transform: none !important; filter: none !important; contain: none !important; will-change: auto !important; }
+        html.konsol-fs.konsol-has-v, html.konsol-fs.konsol-has-v body { overflow: hidden !important; background: #000 !important; }
+        html.konsol-fs.konsol-has-v body * { visibility: hidden !important; }
+        html.konsol-fs .konsol-anc {
+          transform: none !important; filter: none !important; backdrop-filter: none !important;
+          perspective: none !important; contain: none !important; will-change: auto !important;
+          container-type: normal !important;
+        }
         html.konsol-fs video.konsol-v {
-          visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important;
+          visibility: visible !important; position: fixed !important; inset: 0 !important;
           width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
           margin: 0 !important; object-fit: contain !important; transform: none !important;
-          z-index: 2147483647 !important; background: #000 !important;
+          z-index: 2147483647 !important; background: #000 !important; opacity: 1 !important;
         }`;
       function addStyle() {
         if (document.getElementById('konsol-style')) return;
@@ -26,28 +30,43 @@ enum FullscreenScript {
         s.textContent = css;
         (document.head || document.documentElement).appendChild(s);
       }
+      // Ana oynatıcıyı seç: oynayan video, yoksa en büyük video (önizleme videolarını atla).
+      function pick() {
+        const vids = Array.from(document.querySelectorAll('video'));
+        const playing = vids.find(v => !v.paused && v.currentTime > 0);
+        if (playing) return playing;
+        let best = null, area = 0;
+        for (const v of vids) {
+          const r = v.getBoundingClientRect();
+          const a = r.width * r.height;
+          if (a > area) { area = a; best = v; }
+        }
+        return best || vids[0] || null;
+      }
       function tag() {
         addStyle();
-        const v = document.querySelector('video');
+        const v = pick();
+        const h = document.documentElement;
         document.querySelectorAll('.konsol-anc').forEach(e => e.classList.remove('konsol-anc'));
         document.querySelectorAll('video.konsol-v').forEach(e => { if (e !== v) e.classList.remove('konsol-v'); });
-        if (!v) return;
+        // Videosuz sayfada (sonuç listesi gibi) hiçbir şeyi gizleme.
+        h.classList.toggle('konsol-has-v', !!v);
+        if (!v) return false;
         v.classList.add('konsol-v');
-        for (let p = v.parentElement; p && p !== document.documentElement; p = p.parentElement) {
-          p.classList.add('konsol-anc');
-        }
+        for (let p = v.parentElement; p && p !== h; p = p.parentElement) p.classList.add('konsol-anc');
+        return true;
       }
       let timer = null;
       window.konsolFS = function (on) {
         const h = document.documentElement;
         if (on) {
           h.classList.add('konsol-fs');
-          tag();
           if (!timer) timer = setInterval(tag, 1000);
-        } else {
-          h.classList.remove('konsol-fs');
-          if (timer) { clearInterval(timer); timer = null; }
+          return tag();
         }
+        h.classList.remove('konsol-fs', 'konsol-has-v');
+        if (timer) { clearInterval(timer); timer = null; }
+        return false;
       };
     })();
     """#

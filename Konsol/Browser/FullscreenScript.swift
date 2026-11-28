@@ -228,7 +228,15 @@ enum FullscreenScript {
       const hideCss = `
         html.konsol-hide, html.konsol-hide body { background: #000 !important; }
         html.konsol-hide body * { visibility: hidden !important; }
-        html.konsol-hide video.konsol-v { visibility: visible !important; }`;
+        html.konsol-hide video.konsol-v { visibility: visible !important; }
+        /* Videonun kendisi ekranı kaplar: gerçek çözünürlükte çizilir, oran korunur (kırpma yok). */
+        html.konsol-hide body * { transform: none !important; contain: none !important;
+          will-change: auto !important; filter: none !important; }
+        html.konsol-hide video.konsol-v {
+          position: fixed !important; left: 0 !important; top: 0 !important;
+          width: var(--konsol-w, 100vw) !important; height: var(--konsol-h, 100vh) !important;
+          max-width: none !important; max-height: none !important; margin: 0 !important;
+          object-fit: contain !important; background: #000 !important; z-index: 2147483647 !important; }`;
       window.konsolHide = function (on) {
         let st = document.getElementById('konsol-hide-style');
         if (!st) {
@@ -240,11 +248,16 @@ enum FullscreenScript {
         const h = document.documentElement;
         if (!on) {
           h.classList.remove('konsol-hide');
+          h.style.removeProperty('--konsol-w');
+          h.style.removeProperty('--konsol-h');
           if (h.dataset.konsolZoom !== undefined) { h.style.zoom = h.dataset.konsolZoom; delete h.dataset.konsolZoom; }
           document.querySelectorAll('video.konsol-v').forEach(v => v.classList.remove('konsol-v'));
           return false;
         }
         const v = pick();
+        // Görünen alanın gerçek boyutu (araç ekranına göre her seferinde yeniden).
+        h.style.setProperty('--konsol-w', window.innerWidth + 'px');
+        h.style.setProperty('--konsol-h', window.innerHeight + 'px');
         document.querySelectorAll('video.konsol-v').forEach(e => { if (e !== v) e.classList.remove('konsol-v'); });
         if (v) v.classList.add('konsol-v');
         h.classList.add('konsol-hide');

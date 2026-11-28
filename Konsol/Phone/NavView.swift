@@ -44,6 +44,7 @@ struct NavView: View {
                         .padding(.vertical, 4)
                     }
                 }
+                if !nav.results.isEmpty {
                 Section("Sonuçlar") {
                     ForEach(nav.results, id: \.self) { item in
                         Button {
@@ -60,6 +61,7 @@ struct NavView: View {
                             }
                         }
                     }
+                }
                 }
             }
             .searchable(text: $query, prompt: "Adres veya yer ara")

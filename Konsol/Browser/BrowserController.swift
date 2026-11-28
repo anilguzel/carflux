@@ -95,7 +95,16 @@ final class BrowserController: NSObject, ObservableObject {
         if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
         if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
         let w = webView.bounds.width
-        if w > 50 { run("if (window.konsolViewport) window.konsolViewport(w);", args: ["w": Double(w)]) }
+        if w > 50 {
+            webView.callAsyncJavaScript("if (window.konsolViewport) window.konsolViewport(w);",
+                                        arguments: ["w": Double(w)], in: nil, in: .page) { [weak self] _ in
+                // WebKit yeni meta genişliğini ancak bir sonraki yerleşimde uygular; küçük bir dürtme.
+                guard let wv = self?.webView else { return }
+                let f = wv.frame
+                wv.frame = f.insetBy(dx: 0.5, dy: 0)
+                DispatchQueue.main.async { wv.frame = f }
+            }
+        }
         // vw/vh birimleri ilk yerleşimdeki boyutta takılı kalıyordu (sayfa sol kenardan taşıyordu).
         webView.setMinimumViewportInset(.zero, maximumViewportInset: .zero)
         let sizeNow = webView.bounds.size

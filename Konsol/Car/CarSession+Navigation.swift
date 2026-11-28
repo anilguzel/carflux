@@ -196,7 +196,8 @@ extension CarSession {
                 sections.append(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil))
             }
             if videoItems.isEmpty, let hint = emptyHint {
-                let info = CPListItem(text: hint, detailText: nil, image: UIImage(systemName: "person.crop.circle.badge.exclamationmark"))
+                let info = CPListItem(text: "Google hesabı bağlı değil", detailText: hint,
+                                      image: UIImage(systemName: "person.crop.circle.badge.exclamationmark"))
                 sections.insert(CPListSection(items: [info], header: "Giriş gerekli", sectionIndexTitle: nil), at: 0)
             }
             let list = CPListTemplate(title: "YouTube", sections: sections)
@@ -213,7 +214,7 @@ extension CarSession {
         let needsAccount = url.contains("/feed/") && !GoogleAccount.shared.isConnected
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             self?.showVideoList(retries: 3,
-                                emptyHint: needsAccount ? "\(title) için telefondan Ayarlar → Google ile bağlan" : nil)
+                                emptyHint: needsAccount ? "Telefonda Ayarlar → Google ile bağlan" : nil)
         }
     }
 

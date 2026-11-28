@@ -255,7 +255,8 @@ enum FullscreenScript {
         if (!v) return null;
         const r = v.getBoundingClientRect();
         if (r.width < 20 || r.height < 20) return null;
-        return { x: r.left, y: r.top, w: r.width, h: r.height, iw: window.innerWidth };
+        return { x: r.left, y: r.top, w: r.width, h: r.height, iw: window.innerWidth,
+                 vw: v.videoWidth || 0, vh: v.videoHeight || 0 };
       };
       window.konsolFS = function (on) {
         const h = document.documentElement;

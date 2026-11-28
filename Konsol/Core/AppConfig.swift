@@ -26,6 +26,11 @@ enum AppConfig {
         static let maxRoutes = 3
     }
 
+    enum Video {
+        /// Tam ekranda bu orandan az kırpılacaksa ekranı doldur; fazlaysa sığdır.
+        static let maxCropToFill: CGFloat = 0.15
+    }
+
     enum Trackpad {
         static let pointerGain: CGFloat = 1.6
         static let scrollGain: CGFloat = 2

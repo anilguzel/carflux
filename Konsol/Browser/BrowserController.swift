@@ -376,10 +376,26 @@ final class BrowserController: NSObject, ObservableObject {
                let w = d["w"] as? Double, let h = d["h"] as? Double, let iw = d["iw"] as? Double, iw > 0 {
                 let size = self.webView.bounds.size
                 let k = self.pageWidth / iw   // CSS px → pt
-                let rect = CGRect(x: x * k + self.leftInset, y: y * k, width: w * k, height: h * k)
+                var rect = CGRect(x: x * k + self.leftInset, y: y * k, width: w * k, height: h * k)
+                // Oynatıcı kutusu içindeki gerçek görüntü alanı (kutu 16:9 olsa da video dikey/eski olabilir).
+                if let vw = d["vw"] as? Double, let vh = d["vh"] as? Double, vw > 0, vh > 0 {
+                    let a = vw / vh
+                    if rect.width / rect.height > a {
+                        let cw = rect.height * a
+                        rect = CGRect(x: rect.midX - cw / 2, y: rect.minY, width: cw, height: rect.height)
+                    } else {
+                        let ch = rect.width / a
+                        rect = CGRect(x: rect.minX, y: rect.midY - ch / 2, width: rect.width, height: ch)
+                    }
+                }
                 // Görünen alan: kenar çubuğunun altındaki şerit hariç.
                 let visible = CGRect(x: self.leftInset, y: 0, width: size.width - self.leftInset, height: size.height)
-                let s = min(visible.width / rect.width, visible.height / rect.height)
+                // Akıllı doldurma: kırpılacak kısım %15'ten azsa ekranı doldur (siyah şerit yok),
+                // fazlaysa (Shorts, eski 4:3 videolar) videonun tamamını göster.
+                let sFit = min(visible.width / rect.width, visible.height / rect.height)
+                let sFill = max(visible.width / rect.width, visible.height / rect.height)
+                let crop = 1 - sFit / sFill
+                let s = crop <= AppConfig.Video.maxCropToFill ? sFill : sFit
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
                 // rect merkezini görünen alanın merkezine taşı (dönüşüm görünüm merkezine göre).
                 let t = CGPoint(x: visible.midX - c.x - s * (rect.midX - c.x),

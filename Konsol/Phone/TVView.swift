@@ -28,7 +28,7 @@ struct TVView: View {
                 }
             }
             .sheet(isPresented: $showAccount) {
-                NavigationStack { TVAccountForm(editing: true) }
+                NavigationStack { TVAccountForm(editing: true) }.tint(Brand.accent)
             }
         }
     }
@@ -139,7 +139,7 @@ struct TVView: View {
                     Image(systemName: tv.isPlaying ? "pause.fill" : "play.fill")
                         .font(.title)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(Color.accentColor))
+                        .background(Circle().fill(Brand.accentGradient))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)

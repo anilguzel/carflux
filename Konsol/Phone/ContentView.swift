@@ -15,8 +15,10 @@ struct ContentView: View {
                 TVView()
                     .tabItem { Label("TV", systemImage: "tv") }
             }
+            .tint(Brand.accent)
         } else {
             OnboardingView()
+                .tint(Brand.accent)
         }
     }
 }

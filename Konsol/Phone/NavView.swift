@@ -88,6 +88,7 @@ struct NavView: View {
             }
             .sheet(isPresented: $showPicker, onDismiss: { navAsked = true }) {
                 NavAppPicker(selection: $navPref)
+                    .tint(Brand.accent)
                     .presentationDetents([.medium, .large])
             }
             .confirmationDialog("Hangi uygulamayla gidelim?",

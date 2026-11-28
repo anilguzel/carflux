@@ -51,7 +51,7 @@ struct RemoteView: View {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }
                 }
             }
-            .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showSettings) { SettingsView().tint(Brand.accent) }
             .fullScreenCover(isPresented: $showManual) { ManualControlView() }
             .task {
                 guard videos.isEmpty else { return }
@@ -111,7 +111,7 @@ struct RemoteView: View {
                     Image(systemName: browser.isPlaying ? "pause.fill" : "play.fill")
                         .font(.title)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(Color.accentColor))
+                        .background(Circle().fill(Brand.accentGradient))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
@@ -151,8 +151,8 @@ struct RemoteView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 12)
-                    .fill(warn ? Color.red.opacity(0.15) : (active ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12))))
-                .foregroundStyle(warn ? Color.red : (active ? Color.accentColor : Color.primary))
+                    .fill(warn ? Color.red.opacity(0.15) : (active ? Brand.accent.opacity(0.15) : Color.secondary.opacity(0.12))))
+                .foregroundStyle(warn ? Color.red : (active ? Brand.accent : Color.primary))
         }
         .buttonStyle(.plain)
     }
@@ -392,7 +392,7 @@ struct ManualControlView: View {
                 .font(.title3.weight(.medium))
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(Circle().fill(active ? Color.accentColor : Color.white.opacity(0.12)).frame(width: 54, height: 54))
+                .background(Circle().fill(active ? Brand.accent : Color.white.opacity(0.12)).frame(width: 54, height: 54))
         }
         .buttonStyle(.plain)
     }

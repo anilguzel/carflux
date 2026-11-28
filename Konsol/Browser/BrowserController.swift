@@ -148,7 +148,7 @@ final class BrowserController: NSObject, ObservableObject {
     func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
         let js = """
         const seen = new Set(), long = [], shorts = [];
-        const isJunk = t => !t || t.length < 2 || /^[\\d:\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI)$/i.test(t);
+        const isJunk = t => !t || t.length < 2 || /^[\\d:\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI|OPEN APP|UYGULAMAYI AÇ|UYGULAMADA AÇ)$/i.test(t);
         for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
           const href = new URL(a.getAttribute('href'), location.href).href;
           const isShort = href.includes('/shorts/');

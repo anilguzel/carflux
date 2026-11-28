@@ -109,7 +109,7 @@ struct RemoteView: View {
             }
 
             HStack(spacing: 10) {
-                pill(browser.videoFullscreen ? "Küçült" : "Tam ekran",
+                pill(browser.videoFullscreen ? "Küçült" : "Büyüt",
                      browser.videoFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
                     browser.toggleFullscreen()
                 }

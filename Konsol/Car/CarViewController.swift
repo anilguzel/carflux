@@ -91,6 +91,7 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        layoutWebView()
         let size = browserContainer.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         // İlk yerleşimde ortala; boyut değişirse ekranda tut.
@@ -102,11 +103,22 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         }
     }
 
+    private weak var hostedWebView: UIView?
+
     func host(webView: UIView) {
         webView.removeFromSuperview()
-        webView.frame = browserContainer.bounds
-        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Tam ekranda dönüşüm (yakınlaştırma) uygulandığı için frame değil bounds/center ile yerleştirilir.
+        webView.autoresizingMask = []
         browserContainer.insertSubview(webView, at: 0)
+        hostedWebView = webView
+        layoutWebView()
+    }
+
+    private func layoutWebView() {
+        guard let wv = hostedWebView else { return }
+        let b = browserContainer.bounds
+        if wv.bounds.size != b.size { wv.bounds = CGRect(origin: .zero, size: b.size) }
+        wv.center = CGPoint(x: b.midX, y: b.midY)
     }
 
     /// `hint` doluysa harita üstünde neden görüntü olmadığını anlatan bant gösterilir.

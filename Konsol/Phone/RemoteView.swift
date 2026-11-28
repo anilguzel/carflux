@@ -31,7 +31,7 @@ struct RemoteView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     if let notice { notice }
-                    if !browser.title.isEmpty { nowPlaying }
+                    if browser.videoID != nil { nowPlaying }
                     feedChips
                     videoList
                 }

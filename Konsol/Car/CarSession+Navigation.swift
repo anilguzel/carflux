@@ -196,10 +196,11 @@ extension CarSession {
             if !videoItems.isEmpty {
                 sections.insert(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil), at: 0)
             }
-            let list = CPListTemplate(title: "YouTube", sections: sections)
             if videoItems.isEmpty, let hint = emptyHint {
-                list.emptyViewSubtitleVariants = [hint]
+                let info = CPListItem(text: hint, detailText: nil, image: UIImage(systemName: "person.crop.circle.badge.exclamationmark"))
+                sections.insert(CPListSection(items: [info], header: "Giriş gerekli", sectionIndexTitle: nil), at: 0)
             }
+            let list = CPListTemplate(title: "YouTube", sections: sections)
             ic.pushTemplate(list, animated: true, completion: nil)
         }
     }

@@ -190,6 +190,13 @@ final class CarSession: NSObject, ObservableObject {
         let toggle = CPBarButton(title: mode == .map ? "YouTube" : "Harita") { [weak self] _ in
             guard let self else { return }
             self.mode = (self.mode == .map) ? .browser : .map
+            // Araçtan YouTube'a geçince doğrudan dokunulabilir listeyi aç: sayfada gezinmeye gerek kalmasın.
+            if self.mode == .browser && self.videoAllowed && !self.browser.videoFullscreen {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                    guard let self, self.mode == .browser else { return }
+                    self.showVideoList()
+                }
+            }
         }
         let panning = map.isPanningInterfaceVisible
         let panButton = CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in

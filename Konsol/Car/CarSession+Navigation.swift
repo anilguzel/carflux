@@ -333,7 +333,6 @@ extension CarSession {
     @objc func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { rebuildButtons() }
 
     @objc func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
-        NSLog("[Konsol] pan began")
         lastPan = .zero
     }
 

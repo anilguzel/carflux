@@ -399,11 +399,18 @@ final class BrowserController: NSObject, ObservableObject {
     /// Yakınlaştırma (transform) kullanılmaz: kırpma ve bulanıklık yok, her çözünürlükte aynı.
     private func updateVideoZoom(animated: Bool) {
         if !webView.transform.isIdentity { webView.transform = .identity }
+        // Araç ekranı değiştiyse (başka araç/çözünürlük) görünümü kabına yeniden oturt.
+        if let sv = webView.superview, webView.bounds.size != sv.bounds.size, sv.bounds.width > 0 {
+            webView.bounds = CGRect(origin: .zero, size: sv.bounds.size)
+            webView.center = CGPoint(x: sv.bounds.midX, y: sv.bounds.midY)
+            updateLeftInset()
+            fitToWidth()
+        }
         let box = visibleBoxInPage()
         let js = "if (!window.konsolHide) return false; return window.konsolHide(true, box);"
         #if DEBUG
         webView.callAsyncJavaScript("return [window.innerWidth, window.innerHeight, document.querySelector('meta[name=viewport]')?.content].join(' ');", arguments: [:], in: nil, in: .page) { [weak self] r in
-            print("FSDBG box=\(box) bounds=\(self?.webView.bounds ?? .zero) left=\(self?.leftInset ?? -1) js=\(r)")
+            print("FSDBG box=\(box) bounds=\(self?.webView.bounds ?? .zero) sv=\(self?.webView.superview?.bounds ?? .zero) win=\(self?.webView.window?.bounds ?? .zero) left=\(self?.leftInset ?? -1) js=\(r)")
         }
         #endif
         webView.callAsyncJavaScript(js, arguments: ["box": box], in: nil, in: .page) { [weak self] result in

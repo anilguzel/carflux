@@ -211,40 +211,41 @@ final class CarSession: NSObject, ObservableObject {
 
     func rebuildButtons() {
         guard let map = mapTemplate else { return }
-        // Üst çubuk — sabit düzen, bölümler yan yana simge:
-        // Sol: YouTube, Harita   Sağ: TV, bağlam düğmesi (Bitir > Park halindeyim > Kaydır).
-        // Açık olan bölümün simgesi dolu, diğerleri boş çizilir. "Ara" sağ alttaki ilk düğmede.
-        func modeButton(_ m: CarMode) -> CPBarButton {
-            let b = CPBarButton(image: modeImage(m, selected: mode == m)) { [weak self] _ in self?.switchMode(to: m) }
-            return b
+        // Üst çubuk:
+        // Sol: geçilebilecek diğer iki bölüm yan yana simge (sıra hep YouTube, Harita, TV).
+        // Sağ: Kaydır/Bitti, sonra Bitir (navigasyonda) ya da Park halindeyim. "Ara" sağ alttaki ilk düğme.
+        let others = CarMode.allCases.filter { $0 != mode }
+        map.leadingNavigationBarButtons = others.map { m in
+            CPBarButton(image: modeImage(m, selected: false)) { [weak self] _ in self?.switchMode(to: m) }
         }
-        map.leadingNavigationBarButtons = [modeButton(.browser), modeButton(.map)]
         updateMapButtons()
 
-        var context: CPBarButton?
-        if NavigationManager.shared.isNavigating {
-            context = CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() }
-        } else if mode != .map && canConfirmPark {
-            context = CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }
-        } else if mode != .tv {
+        var trailing: [CPBarButton] = []
+        if mode != .tv {
             let panning = map.isPanningInterfaceVisible
-            context = CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in
+            trailing.append(CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in
                 guard let map else { return }
                 if map.isPanningInterfaceVisible { map.dismissPanningInterface(animated: true) }
                 else { map.showPanningInterface(animated: true) }
-            }
+            })
         }
-        map.trailingNavigationBarButtons = [modeButton(.tv)] + (context.map { [$0] } ?? [])
+        if mode != .map && canConfirmPark {
+            trailing = [CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }]
+        }
+        if NavigationManager.shared.isNavigating {
+            trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+        }
+        map.trailingNavigationBarButtons = Array(trailing.prefix(2))
     }
 
     private func modeImage(_ m: CarMode, selected: Bool) -> UIImage {
         let name: String
         switch m {
-        case .browser: name = selected ? "play.rectangle.fill" : "play.rectangle"
-        case .map: name = selected ? "map.fill" : "map"
-        case .tv: name = selected ? "tv.fill" : "tv"
+        case .browser: name = "play.rectangle.fill"
+        case .map: name = "map.fill"
+        case .tv: name = "tv.fill"
         }
-        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: selected ? .bold : .regular)
+        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
         return UIImage(systemName: name, withConfiguration: cfg) ?? UIImage()
     }
 

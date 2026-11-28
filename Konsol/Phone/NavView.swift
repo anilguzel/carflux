@@ -35,8 +35,10 @@ struct NavView: View {
                 Section("Sonuçlar") {
                     ForEach(nav.results, id: \.self) { item in
                         Button {
-                            apps = ExternalNavApp.installed
-                            picked = item
+                            if !nav.go(to: item) {
+                                apps = ExternalNavApp.installed
+                                picked = item
+                            }
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(item.name ?? "-")

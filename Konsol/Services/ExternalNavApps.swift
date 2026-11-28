@@ -71,3 +71,59 @@ extension NavigationManager {
         }
     }
 }
+
+/// Varsayılan navigasyon tercihi (tanıtımda ve ayarlarda seçilir).
+enum NavPreference: String, CaseIterable, Identifiable {
+    case ask, konsol, appleMaps, googleMaps, waze, yandexNavi
+
+    static let key = "navPreference"
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ask: return "Her seferinde sor"
+        case .konsol: return "Konsol (araç ekranında)"
+        default: return external?.title ?? rawValue
+        }
+    }
+
+    var external: ExternalNavApp? { ExternalNavApp(rawValue: rawValue) }
+
+    static var current: NavPreference {
+        NavPreference(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .ask
+    }
+
+    /// Yalnızca telefonda kurulu olanlar.
+    static var available: [NavPreference] {
+        allCases.filter { $0.external?.isInstalled ?? true }
+    }
+}
+
+extension NavigationManager {
+    /// Tercihe göre rotayı başlatır. "Her seferinde sor" ise false döner (arayan sorar).
+    @discardableResult
+    func go(to item: MKMapItem) -> Bool {
+        let pref = NavPreference.current
+        switch pref {
+        case .ask:
+            return false
+        case .konsol:
+            preview(item)
+        default:
+            if let app = pref.external, app.isInstalled { handOff(item, to: app) } else { preview(item) }
+        }
+        return true
+    }
+
+    /// Araç ekranındaki arama için sonuçları doğrudan döndürür.
+    func searchPlaces(_ query: String, completion: @escaping ([MKMapItem]) -> Void) {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard q.count >= 2 else { completion([]); return }
+        let req = MKLocalSearch.Request()
+        req.naturalLanguageQuery = q
+        if let loc = LocationService.shared.location {
+            req.region = MKCoordinateRegion(center: loc.coordinate, latitudinalMeters: 60_000, longitudinalMeters: 60_000)
+        }
+        MKLocalSearch(request: req).start { resp, _ in completion(Array((resp?.mapItems ?? []).prefix(12))) }
+    }
+}

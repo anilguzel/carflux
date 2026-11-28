@@ -41,6 +41,8 @@ final class CarSession: NSObject, ObservableObject {
     // Dokunmatik (CarSession+Touch.swift)
     var lastPan: CGPoint = .zero
     var carSearchText = ""
+    enum CarSearchKind { case video, place }
+    var carSearchKind: CarSearchKind = .video
 
     // Navigasyon (CarSession+Navigation.swift)
     var currentTrip: CPTrip?
@@ -196,7 +198,7 @@ final class CarSession: NSObject, ObservableObject {
         }
         var leading = [toggle]
         if mode == .browser && videoAllowed {
-            leading.append(CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch() })
+            leading.append(CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch(kind: .video) })
         } else if mode == .map {
             leading.append(panButton)
         }
@@ -209,6 +211,8 @@ final class CarSession: NSObject, ObservableObject {
         }
         if mode == .browser && videoAllowed {
             trailing.append(panButton)
+        } else if mode == .map && trailing.count < 2 {
+            trailing.append(CPBarButton(title: "Nereye?") { [weak self] _ in self?.presentCarSearch(kind: .place) })
         }
         if mode == .browser && canConfirmPark {
             trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })

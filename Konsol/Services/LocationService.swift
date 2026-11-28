@@ -8,12 +8,19 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     @Published private(set) var location: CLLocation?
     @Published private(set) var isStationary = false
     var hasFix: Bool { location != nil }
+    @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
+    var isAuthorized: Bool { authorization == .authorizedWhenInUse || authorization == .authorizedAlways }
 
     private let manager = CLLocationManager()
     private var detector = ParkDetector()
     private var timer: Timer?
 
-    func start() {
+    /// İzin penceresi tanıtım akışında, doğru anda açılır.
+    func requestPermission() {
+        manager.requestWhenInUseAuthorization()
+    }
+
+    func start(askPermission: Bool = true) {
         guard timer == nil else { return }
         #if targetEnvironment(simulator)
         // Simülatörde sabit konum yalnızca bir kez gelir ve hız içermez.
@@ -24,7 +31,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.activityType = .automotiveNavigation
         manager.pausesLocationUpdatesAutomatically = false
-        manager.requestWhenInUseAuthorization()
+        if askPermission { manager.requestWhenInUseAuthorization() }
         manager.startUpdatingLocation()
         // Konum gelmese de "veri eskidi" kontrolü işlesin diye her saniye değerlendir.
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -33,6 +40,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+        authorization = m.authorizationStatus
         switch m.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
             m.allowsBackgroundLocationUpdates = true

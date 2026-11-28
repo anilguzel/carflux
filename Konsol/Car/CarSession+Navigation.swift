@@ -195,11 +195,34 @@ extension CarSession {
 
     // MARK: Araçta arama
 
-    func presentCarSearch() {
+    func presentCarSearch(kind: CarSearchKind) {
         guard let ic = interfaceController else { return }
+        carSearchKind = kind
+        carSearchText = ""
         let search = CPSearchTemplate()
         search.delegate = self
         ic.pushTemplate(search, animated: true, completion: nil)
+    }
+
+    /// Araçta seçilen hedef: tercihe göre başlat, "her seferinde sor" ise araçta sor.
+    func carGo(to item: MKMapItem) {
+        if NavigationManager.shared.go(to: item) { return }
+        guard let ic = interfaceController else { return }
+        var options: [(String, () -> Void)] = [("Konsol (bu ekranda)", { NavigationManager.shared.preview(item) })]
+        for app in ExternalNavApp.installed {
+            options.append((app.title, { NavigationManager.shared.handOff(item, to: app) }))
+        }
+        let items: [CPListItem] = options.map { title, action in
+            let li = CPListItem(text: title, detailText: nil)
+            li.handler = { _, done in
+                ic.popTemplate(animated: true, completion: nil)
+                action()
+                done()
+            }
+            return li
+        }
+        let list = CPListTemplate(title: item.name ?? "Hedef", sections: [CPListSection(items: items)])
+        ic.pushTemplate(list, animated: true, completion: nil)
     }
 }
 
@@ -207,18 +230,40 @@ extension CarSession: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, updatedSearchText searchText: String,
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         carSearchText = searchText
-        completionHandler([])
+        guard carSearchKind == .place else { completionHandler([]); return }
+        NavigationManager.shared.searchPlaces(searchText) { items in
+            let rows: [CPListItem] = items.map { m in
+                let li = CPListItem(text: m.name ?? "-", detailText: m.placemark.title)
+                li.userInfo = m
+                return li
+            }
+            DispatchQueue.main.async { completionHandler(rows) }
+        }
     }
 
     func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem,
                         completionHandler: @escaping () -> Void) {
         completionHandler()
+        guard let m = item.userInfo as? MKMapItem else { return }
+        interfaceController?.popTemplate(animated: true, completion: nil)
+        carGo(to: m)
     }
 
     func searchTemplateSearchButtonPressed(_ searchTemplate: CPSearchTemplate) {
         let text = carSearchText
-        interfaceController?.popTemplate(animated: true, completion: nil)
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        if carSearchKind == .place {
+            // Klavyedeki "Ara": ilk sonuca git.
+            NavigationManager.shared.searchPlaces(text) { [weak self] items in
+                DispatchQueue.main.async {
+                    guard let self, let first = items.first else { return }
+                    self.interfaceController?.popTemplate(animated: true, completion: nil)
+                    self.carGo(to: first)
+                }
+            }
+            return
+        }
+        interfaceController?.popTemplate(animated: true, completion: nil)
         browser.setFullscreen(false)
         browser.open(text)
         mode = .browser

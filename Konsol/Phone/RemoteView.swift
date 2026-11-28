@@ -5,6 +5,7 @@ struct RemoteView: View {
     @ObservedObject private var car = CarSession.shared
     @State private var query = ""
     @State private var typed = ""
+    @State private var showSettings = false
 
     @ObservedObject private var browser = CarSession.shared.browser
 
@@ -49,6 +50,7 @@ struct RemoteView: View {
             keyboardBar
         }
         .padding()
+        .sheet(isPresented: $showSettings) { SettingsView() }
     }
 
     private var header: some View {
@@ -62,6 +64,7 @@ struct RemoteView: View {
             }
             .pickerStyle(.segmented)
             .frame(width: 170)
+            Button { showSettings = true } label: { Image(systemName: "gearshape") }
         }
     }
 

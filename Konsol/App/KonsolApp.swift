@@ -7,7 +7,7 @@ struct KonsolApp: App {
         let audio = AVAudioSession.sharedInstance()
         try? audio.setCategory(.playback, mode: .default, options: [])
         try? audio.setActive(true)
-        LocationService.shared.start()
+        LocationService.shared.start(askPermission: UserDefaults.standard.bool(forKey: "onboarded"))
         _ = CarSession.shared
         _ = NavigationManager.shared
     }

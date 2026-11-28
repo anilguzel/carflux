@@ -329,22 +329,20 @@ final class BrowserController: NSObject, ObservableObject {
     func toggleFullscreen() {
         let on = !videoFullscreen
         if !on && !nativeFullscreen { setFullscreen(false); return }
+        if !on { run("if (document.exitFullscreen) document.exitFullscreen();"); setFullscreen(false); return }
         webView.callAsyncJavaScript("return window.konsolYTFullscreen ? await window.konsolYTFullscreen(on) : 'none';",
                                     arguments: ["on": on], in: nil, in: .page) { [weak self] r in
             guard let self else { return }
             let how = ((try? r.get()) as? String) ?? "none"
-            if on && how == "none" { self.setFullscreen(true) }   // yedek: yerel yakınlaştırma
+            if on && how == "none" { self.setFullscreen(true) }   // YouTube yanıt vermezse yine de büyüt
         }
     }
 
     /// Sayfadaki tam ekran durumu değişti (YouTube'un kendi düğmesiyle de olabilir).
     fileprivate func pageFullscreenChanged(_ on: Bool) {
         nativeFullscreen = on
-        zoomTimer?.invalidate(); zoomTimer = nil
-        webView.transform = .identity
-        if on { run("if (window.konsolHide) window.konsolHide(false);") }
-        videoFullscreen = on
-        fullscreenHasVideo = true
+        // YouTube tam ekran moduna geçti/çıktı: görüntüyü araç ekranına uyarla.
+        setFullscreen(on)
     }
 
     /// YouTube'un kendi tam ekranı mı kullanılıyor (yoksa yerel yakınlaştırma mı).

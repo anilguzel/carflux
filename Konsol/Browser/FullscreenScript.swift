@@ -58,14 +58,9 @@ enum FullscreenScript {
       function enter(el) {
         if (!el || state.el === el) return Promise.resolve();
         if (state.el) exit();
-        addStyle();
+        // Görsel kısmı uygulama yapar (sayfayı gizleyip videoyu yerel olarak büyütür);
+        // burada yalnızca YouTube'a "tam ekrandasın" denir.
         state.el = el;
-        el.dataset.konsolPfsStyle = el.getAttribute('style') || '';
-        el.classList.add('konsol-pfs');
-        document.documentElement.classList.add('konsol-pfs-on');
-        for (let p = el.parentElement; p; p = p.parentElement) p.classList.add('konsol-pfs-anc');
-        size();
-        window.scrollTo(0, 0);
         fire(el); post(true);
         return Promise.resolve();
       }
@@ -73,13 +68,6 @@ enum FullscreenScript {
         const el = state.el;
         if (!el) return Promise.resolve();
         state.el = null;
-        el.classList.remove('konsol-pfs');
-        el.setAttribute('style', el.dataset.konsolPfsStyle || '');
-        el.querySelectorAll('video').forEach(v => {
-          if (v.dataset.konsolPfsStyle !== undefined) { v.setAttribute('style', v.dataset.konsolPfsStyle); delete v.dataset.konsolPfsStyle; }
-        });
-        document.documentElement.classList.remove('konsol-pfs-on');
-        document.querySelectorAll('.konsol-pfs-anc').forEach(e => e.classList.remove('konsol-pfs-anc'));
         fire(el); post(false);
         window.dispatchEvent(new Event('resize'));
         return Promise.resolve();
@@ -103,8 +91,7 @@ enum FullscreenScript {
       def(document, 'webkitIsFullScreen', () => !!state.el);
       def(HTMLVideoElement.prototype, 'webkitSupportsFullscreen', () => true);
       def(HTMLVideoElement.prototype, 'webkitDisplayingFullscreen', () => !!state.el);
-      window.addEventListener('resize', size);
-      setInterval(size, 1000);   // YouTube video öğesini değiştirirse yeniden uygula
+
       // Uygulamadan çağrılır: YouTube'un kendi tam ekranını tetikle.
       window.konsolYTFullscreen = async function (on) {
         if (!on) { if (state.el) { exit(); return 'exited'; } return 'none'; }

@@ -63,7 +63,8 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
         let safe = view.safeAreaLayoutGuide
         safeConstraints = [
-            browserContainer.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            // Sol güvenli alan boşluğu boş kalıyordu; o alanı da kullan.
+            browserContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             browserContainer.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
             browserContainer.topAnchor.constraint(equalTo: safe.topAnchor),
             browserContainer.bottomAnchor.constraint(equalTo: safe.bottomAnchor),

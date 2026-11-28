@@ -16,11 +16,11 @@ targets:
       - path: Konsol
         type: syncedFolder
     entitlements:
-      path: Konsol/Konsol.entitlements
+      path: Config/Konsol.entitlements
       properties:
         com.apple.developer.carplay-maps: true
     info:
-      path: Konsol/Info.plist
+      path: Config/Info.plist
       properties:
         CFBundleDisplayName: Konsol
         CFBundleShortVersionString: $(MARKETING_VERSION)

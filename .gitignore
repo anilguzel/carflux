@@ -1,6 +1,6 @@
 *.xcodeproj/
-Konsol/Info.plist
-Konsol/Konsol.entitlements
+Config/Info.plist
+Config/Konsol.entitlements
 build/
 DerivedData/
 *.p12

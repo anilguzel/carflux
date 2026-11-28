@@ -91,6 +91,9 @@ final class BrowserController: NSObject, ObservableObject {
     private var reloadedFor: CGSize = .zero
 
     func fitToWidth() {
+        let sv = webView.scrollView
+        if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
+        if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
         let w = webView.bounds.width
         if w > 50 { run("if (window.konsolViewport) window.konsolViewport(w);", args: ["w": Double(w)]) }
         // vw/vh birimleri ilk yerleşimdeki boyutta takılı kalıyordu (sayfa sol kenardan taşıyordu).
@@ -109,6 +112,42 @@ final class BrowserController: NSObject, ObservableObject {
                     self.webView.reload()
                 }
             }
+        }
+    }
+
+    /// Sayfadaki YouTube videolarını (başlık + adres) toplar; araçta yerel liste için.
+    func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
+        let js = """
+        const seen = new Set(), long = [], shorts = [];
+        const isJunk = t => !t || t.length < 2 || /^[\\d:\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI)$/i.test(t);
+        for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
+          const href = new URL(a.getAttribute('href'), location.href).href;
+          const isShort = href.includes('/shorts/');
+          const m = href.match(/[?&]v=([\\w-]{11})/) || href.match(/\\/shorts\\/([\\w-]{11})/);
+          if (!m || seen.has(m[1])) continue;
+          const box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-video-card-renderer, ytm-shorts-lockup-view-model, ytm-reel-item-renderer');
+          const head = box && box.querySelector('h3, h4, .media-item-headline, [role="heading"]');
+          let title = head ? head.innerText.trim() : '';
+          if (isJunk(title)) title = (a.getAttribute('aria-label') || a.title || '').trim();
+          if (isJunk(title)) title = (a.innerText || '').split('\\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
+          if (isJunk(title)) continue;
+          seen.add(m[1]);
+          (isShort ? shorts : long).push({id: m[1], title: title.slice(0, 120), url: href});
+        }
+        // Araç ekranı yatay: önce normal videolar, Shorts en sonda.
+        const out = long.concat(shorts).slice(0, 30);
+        return out;
+        """
+        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
+            var videos: [WebVideo] = []
+            if case .success(let value) = result, let rows = value as? [[String: Any]] {
+                videos = rows.compactMap { r in
+                    guard let id = r["id"] as? String, let t = r["title"] as? String,
+                          let s = r["url"] as? String, let u = URL(string: s) else { return nil }
+                    return WebVideo(id: id, title: t, url: u)
+                }
+            }
+            DispatchQueue.main.async { done(videos) }
         }
     }
 

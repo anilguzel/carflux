@@ -177,9 +177,17 @@ final class CarSession: NSObject, ObservableObject {
             guard let self else { return }
             self.mode = (self.mode == .map) ? .browser : .map
         }
+        let panning = map.isPanningInterfaceVisible
+        let panButton = CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in
+            guard let map else { return }
+            if map.isPanningInterfaceVisible { map.dismissPanningInterface(animated: true) }
+            else { map.showPanningInterface(animated: true) }
+        }
         var leading = [toggle]
         if mode == .browser && videoAllowed {
             leading.append(CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch() })
+        } else if mode == .map {
+            leading.append(panButton)
         }
         map.leadingNavigationBarButtons = leading
         updateMapButtons()
@@ -187,6 +195,9 @@ final class CarSession: NSObject, ObservableObject {
         var trailing: [CPBarButton] = []
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+        }
+        if mode == .browser && videoAllowed {
+            trailing.append(panButton)
         }
         if mode == .browser && canConfirmPark {
             trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })

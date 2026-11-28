@@ -229,6 +229,25 @@ extension CarSession: CPSearchTemplateDelegate {
 // MARK: Sürükleme (CPMapTemplateDelegate)
 
 extension CarSession {
+    // Kaydırma modu: CarPlay'in kendi ok butonları. Tarayıcıda sayfayı, haritada haritayı kaydırır.
+    @objc func mapTemplate(_ mapTemplate: CPMapTemplate, panWith direction: CPMapTemplate.PanDirection) {
+        if mode == .browser && videoAllowed {
+            let p = carVC?.cursorPoint ?? carVC?.browserCenter ?? .zero
+            if direction.contains(.up) { browser.scroll(by: -260, at: p) }
+            if direction.contains(.down) { browser.scroll(by: 260, at: p) }
+            return
+        }
+        var d = CGPoint.zero
+        if direction.contains(.up) { d.y += 120 }
+        if direction.contains(.down) { d.y -= 120 }
+        if direction.contains(.left) { d.x += 120 }
+        if direction.contains(.right) { d.x -= 120 }
+        carVC?.panMap(by: d)
+    }
+
+    @objc func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) { rebuildButtons() }
+    @objc func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { rebuildButtons() }
+
     @objc func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
         NSLog("[Konsol] pan began")
         lastPan = .zero

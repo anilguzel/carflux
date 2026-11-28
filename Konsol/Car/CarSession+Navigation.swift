@@ -79,8 +79,11 @@ extension CarSession {
     }
 
     private static func estimates(_ meters: CLLocationDistance, _ seconds: TimeInterval) -> CPTravelEstimates {
-        CPTravelEstimates(distanceRemaining: Measurement(value: max(0, meters), unit: UnitLength.meters),
-                          timeRemaining: max(0, seconds))
+        // 1 km üstünde kilometre göster (19.553 metre yerine 19,6 km).
+        let m = max(0, meters)
+        let d = m >= 1000 ? Measurement(value: (m / 100).rounded() / 10, unit: UnitLength.kilometers)
+                          : Measurement(value: (m / 10).rounded() * 10, unit: UnitLength.meters)
+        return CPTravelEstimates(distanceRemaining: d, timeRemaining: max(0, seconds))
     }
 
     static func symbol(for text: String) -> String {

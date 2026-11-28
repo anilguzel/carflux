@@ -332,6 +332,18 @@ final class BrowserController: NSObject, ObservableObject {
           return 'none';
         }
         if (fsEl) return 'already';
+        // 1) YouTube oynatıcısının "f" kısayolu (oynatıcının kendi tam ekran işlevi).
+        const player = document.querySelector('#movie_player, .html5-video-player, #player-container-id') || document.body;
+        const v = document.querySelector('video');
+        if (player.focus) player.focus();
+        for (const target of [player, document]) {
+          for (const type of ['keydown', 'keyup']) {
+            target.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', keyCode: 70, which: 70, bubbles: true, cancelable: true }));
+          }
+        }
+        await new Promise(r => setTimeout(r, 400));
+        if (document.fullscreenElement || document.webkitFullscreenElement) return 'fkey';
+        // 2) Oynatıcının tam ekran düğmesi.
         const btn = document.querySelector('.ytp-fullscreen-button, button.fullscreen-icon, .fullscreen-icon, button[aria-label*="ull screen"], button[aria-label*="am ekran"]');
         if (btn) { btn.click(); return 'button'; }
         const box = document.querySelector('#player-container-id, #movie_player, .html5-video-player');
@@ -342,6 +354,7 @@ final class BrowserController: NSObject, ObservableObject {
         """, arguments: ["on": on], in: nil, in: .page) { [weak self] result in
             guard let self else { return }
             let how = (try? result.get()) as? String ?? "none"
+            NSLog("[Konsol] fullscreen via: %@", how)
             if on {
                 // YouTube tam ekrana geçtiyse doğrula; geçmediyse yerel yakınlaştırma.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
@@ -349,6 +362,7 @@ final class BrowserController: NSObject, ObservableObject {
                         "return !!(document.fullscreenElement || document.webkitFullscreenElement);",
                         arguments: [:], in: nil, in: .page) { r in
                         let native = ((try? r.get()) as? Bool) ?? false
+                        NSLog("[Konsol] native fullscreen: %@", native ? "yes" : "no (zoom fallback)")
                         self.nativeFullscreen = native
                         self.setFullscreen(true, useZoom: !native)
                     }

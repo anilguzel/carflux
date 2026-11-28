@@ -12,6 +12,7 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
     /// İmleç, tarayıcı görünümünün koordinatlarında.
     private(set) var cursorPoint: CGPoint?
+    private var cursorFade: Timer?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -103,6 +104,12 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         cursorPoint = clamped
         cursorView.center = clamped
         browserContainer.bringSubviewToFront(cursorView)
+        // İmleç 3 sn hareketsiz kalınca kaybolur, trackpad'e dokununca geri gelir.
+        cursorView.alpha = 1
+        cursorFade?.invalidate()
+        cursorFade = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
+            UIView.animate(withDuration: 0.4) { self?.cursorView.alpha = 0 }
+        }
     }
 
     // MARK: Harita

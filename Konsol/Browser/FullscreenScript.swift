@@ -62,6 +62,7 @@ enum FullscreenScript {
         if (on) {
           h.classList.add('konsol-fs');
           if (!timer) timer = setInterval(tag, 1000);
+          window.scrollTo(0, 0);
           return tag();
         }
         h.classList.remove('konsol-fs', 'konsol-has-v');

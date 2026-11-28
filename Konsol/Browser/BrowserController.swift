@@ -29,6 +29,11 @@ final class BrowserController: NSObject, ObservableObject {
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
         webView.navigationDelegate = self
+        // CarPlay güvenli alan boşlukları sayfayı kaydırıp kesiyordu.
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.contentInset = .zero
+        webView.isOpaque = false
+        webView.backgroundColor = .black
         titleObservation = webView.observe(\.title) { [weak self] wv, _ in
             DispatchQueue.main.async { self?.title = wv.title ?? "" }
         }

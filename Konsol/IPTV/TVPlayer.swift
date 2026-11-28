@@ -66,6 +66,15 @@ final class TVPlayer: ObservableObject {
 
     func pause() { player.pause() }
 
+    /// Bellek yenilemesi: oynuyorsa aynı kanalı temiz arabellekle yeniden aç.
+    func restart() {
+        guard let c = channel else { return }
+        let wasPlaying = active && isPlaying
+        player.replaceCurrentItem(with: nil)
+        statusObs = nil
+        if wasPlaying { play(c) }
+    }
+
     /// Başka kaynağa geçince yayını tamamen bırak: canlı yayın arabelleği bellekte tutulmasın.
     /// Kanal hatırlanır; oynat'a basınca canlıdan yeniden açılır.
     func deactivate() {

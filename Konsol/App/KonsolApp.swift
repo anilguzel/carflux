@@ -11,6 +11,7 @@ struct KonsolApp: App {
         _ = CarSession.shared
         _ = NavigationManager.shared
         LiveActivityManager.shared.start()
+        MemoryGuard.shared.start()
         KonsolShared.handler = { DeepLink.perform($0) }
     }
 

@@ -62,6 +62,7 @@ final class CarSession: NSObject, ObservableObject {
     private var bag = Set<AnyCancellable>()
     private var modeButtons: [CarMode: CPBarButton] = [:]
     private var contextButton: CPBarButton?
+    private var recycleButton: CPBarButton?
     private var lastContextKey = "-"
 
     override init() {
@@ -131,6 +132,7 @@ final class CarSession: NSObject, ObservableObject {
         browser.webView.removeFromSuperview()
         modeButtons = [:]
         contextButton = nil
+        recycleButton = nil
         lastContextKey = "-"
         carScene = nil
         carVC = nil
@@ -258,7 +260,18 @@ final class CarSession: NSObject, ObservableObject {
             default: contextButton = nil
             }
         }
-        if let c = contextButton { trailing.append(c) }
+        if let c = contextButton {
+            trailing.append(c)
+        } else {
+            // Acil durum: bellek yenile (donma/kasma olursa).
+            if recycleButton == nil {
+                recycleButton = CPBarButton(image: UIImage(systemName: "arrow.clockwise.circle",
+                                                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 20)) ?? UIImage()) { _ in
+                    MemoryGuard.shared.recycle()
+                }
+            }
+            trailing.append(recycleButton!)
+        }
         map.trailingNavigationBarButtons = trailing
     }
 
@@ -293,5 +306,9 @@ final class CarSession: NSObject, ObservableObject {
         // YouTube'da liste otomatik açılmaz; sayfa olduğu gibi gelir (liste sağdaki düğmede).
         // TV'de hiç kanal açılmamışsa boş ekran yerine kanal listesi gelir.
         if m == .tv && videoAllowed && TVPlayer.shared.channel == nil { showChannelList() }
+    }
+
+    func interfaceControllerPopToRoot() {
+        interfaceController?.popToRootTemplate(animated: false, completion: nil)
     }
 }

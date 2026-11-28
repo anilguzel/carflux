@@ -11,6 +11,8 @@ enum ThumbCache {
         return c
     }()
 
+    static func clear() { cache.removeAllObjects() }
+
     static func load(_ url: URL, maxPixel: CGFloat = 160, completion: @escaping (UIImage) -> Void) {
         if let img = cache.object(forKey: url as NSURL) { completion(img); return }
         URLSession.shared.dataTask(with: url) { data, _, _ in

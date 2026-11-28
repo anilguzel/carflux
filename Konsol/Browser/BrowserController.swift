@@ -490,7 +490,38 @@ final class BrowserController: NSObject, ObservableObject {
     }
 }
 
+extension BrowserController {
+    /// Bellek yenilemesi: sayfayı boşaltıp aynı adresi (videoda kaldığı saniyeyle) yeniden açar.
+    /// Sayfa içeriği ayrı süreçte büyüdüğü için boş sayfaya geçmek o belleği bırakır.
+    func recycle() {
+        let wasFullscreen = videoFullscreen
+        webView.callAsyncJavaScript("const v = document.querySelector('video'); return v ? Math.floor(v.currentTime || 0) : 0;",
+                                    arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self else { return }
+            var target = self.webView.url
+            if case .success(let any) = r, let t = any as? Int, t > 5, let u = target,
+               var c = URLComponents(url: u, resolvingAgainstBaseURL: false), u.path.hasPrefix("/watch") {
+                c.queryItems = (c.queryItems ?? []).filter { $0.name != "t" } + [URLQueryItem(name: "t", value: "\(t)s")]
+                target = c.url
+            }
+            self.setFullscreen(false)
+            self.webView.loadHTMLString("<html><body style='background:#000'></body></html>", baseURL: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if let target { self.webView.load(URLRequest(url: target)) } else { self.home() }
+                if wasFullscreen {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.setFullscreen(true) }
+                }
+            }
+        }
+    }
+}
+
 extension BrowserController: WKNavigationDelegate {
+    /// Sayfa süreci bellek yüzünden kapanırsa kendiliğinden yeniden yükle.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.reload()
+    }
+
     /// Yeni sayfa yüklenince tam ekran açıksa yeniden uygula.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         fitToWidth()

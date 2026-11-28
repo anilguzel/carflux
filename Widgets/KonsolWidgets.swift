@@ -133,6 +133,7 @@ struct NowPlayingView: View {
             }
         }
         .foregroundStyle(.white)
+        .padding(14)
         .containerBackground(for: .widget) { ArtworkBackground(image: entry.artwork) }
         .widgetURL(KonsolShared.url(s.source == .tv ? .tv : .youtube))
     }
@@ -161,6 +162,7 @@ struct NowPlayingView: View {
             }
             Spacer(minLength: 0)
         }
+        .padding(12)
         .foregroundStyle(.white)
         .containerBackground(for: .widget) { Palette.night }
     }

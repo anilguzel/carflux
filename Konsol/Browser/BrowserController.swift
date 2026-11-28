@@ -406,10 +406,23 @@ final class BrowserController: NSObject, ObservableObject {
             var found = false
             if case .success(let v) = result, let ok = v as? Bool { found = ok }
             if self.fullscreenHasVideo != found { self.fullscreenHasVideo = found }
-            #if DEBUG
-            self.webView.callAsyncJavaScript("const v = document.querySelector('video.konsol-v'); const h = document.documentElement; if (!v) return 'no v'; const c = getComputedStyle(v); return [h.style.getPropertyValue('--konsol-w'), h.style.getPropertyValue('--konsol-x'), c.position, c.width, c.height, c.left, c.top, window.innerWidth, window.innerHeight, v.getBoundingClientRect().height].join(' | ');", arguments: [:], in: nil, in: .page) { r in print("FSCSS", r) }
-            #endif
         }
+    }
+
+    /// Kalıcı kenar boşlukları (dock, köşeler). CarPlay çubukları göründükçe güvenli alan geçici
+    /// büyür; video bununla zıplamasın diye o ekran boyutunda görülen en küçük boşluklar kullanılır.
+    private var insetsFor: CGSize = .zero
+    private var minInsets = UIEdgeInsets.zero
+    private func stableInsets(_ win: UIWindow) -> UIEdgeInsets {
+        let i = win.safeAreaInsets
+        if win.bounds.size != insetsFor {
+            insetsFor = win.bounds.size
+            minInsets = i
+        } else {
+            minInsets = UIEdgeInsets(top: min(minInsets.top, i.top), left: min(minInsets.left, i.left),
+                                     bottom: min(minInsets.bottom, i.bottom), right: min(minInsets.right, i.right))
+        }
+        return minInsets
     }
 
     /// Görünen alan, sayfa (CSS px) koordinatlarında. Sayfa `leftInset` kadar sağa itildiği için
@@ -418,16 +431,11 @@ final class BrowserController: NSObject, ObservableObject {
         let bounds = webView.bounds
         var visible = bounds
         if let win = webView.window {
-            let safe = win.bounds.inset(by: win.safeAreaInsets)
+            let safe = win.bounds.inset(by: stableInsets(win))
             visible = webView.convert(safe, from: win).intersection(bounds)
             if visible.isNull || visible.width < 50 || visible.height < 50 { visible = bounds }
         }
         // Dock şeridi WebKit'in çizmediği alan: kutu en az leftInset'ten başlar.
-        #if DEBUG
-        if let win = webView.window {
-            print("FSBOX bounds=\(bounds) winSafe=\(win.safeAreaInsets) winBounds=\(win.bounds) visible=\(visible) left=\(leftInset)")
-        }
-        #endif
         let minX = max(visible.minX, leftInset)
         let r = CGRect(x: minX, y: visible.minY, width: visible.maxX - minX, height: visible.height)
         return ["x": Double(r.minX - leftInset), "y": Double(r.minY), "w": Double(r.width), "h": Double(r.height),

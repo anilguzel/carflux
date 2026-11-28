@@ -219,6 +219,8 @@ final class BrowserController: NSObject, ObservableObject {
     }
 
     private func pollState() {
+        // TV açıkken sayfa durumu sorgulanmaz (gereksiz JS ve pil).
+        if TVPlayer.shared.active { return }
         webView.callAsyncJavaScript(
             "const v = document.querySelector('video'); const fs = (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; return v ? [v.muted || v.volume === 0 ? 1 : 0, v.paused ? 0 : 1, v.currentTime || 0, isFinite(v.duration) ? v.duration : 0, fs] : [0, 0, 0, 0, fs];",
             arguments: [:], in: nil, in: .page) { [weak self] r in

@@ -273,10 +273,7 @@ extension CarSession {
 
     private func loadThumbnail(_ v: WebVideo, into item: CPListItem) {
         guard let url = v.thumbnail else { return }
-        URLSession.shared.dataTask(with: url) { data, _, _ in
-            guard let data, let img = UIImage(data: data) else { return }
-            DispatchQueue.main.async { item.setImage(img) }
-        }.resume()
+        ThumbCache.load(url, maxPixel: 200) { item.setImage($0) }
     }
 
     // MARK: Araçta arama

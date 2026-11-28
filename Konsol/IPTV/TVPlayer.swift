@@ -36,6 +36,8 @@ final class TVPlayer: ObservableObject {
         active = true
         CarSession.shared.browser.pause()
         let item = AVPlayerItem(url: c.url)
+        // Canlı yayında az ileri arabellek yeter (bellek ve veri tasarrufu).
+        item.preferredForwardBufferDuration = 8
         statusObs = item.observe(\.status) { [weak self] it, _ in
             DispatchQueue.main.async { self?.failed = (it.status == .failed) }
         }
@@ -46,7 +48,9 @@ final class TVPlayer: ObservableObject {
     }
 
     func playPause() {
-        guard channel != nil else { return }
+        guard let c = channel else { return }
+        // Arka plana alınırken yayın bırakıldıysa kanalı yeniden aç.
+        if player.currentItem == nil { play(c); return }
         if player.timeControlStatus == .paused {
             active = true
             CarSession.shared.browser.pause()
@@ -62,8 +66,12 @@ final class TVPlayer: ObservableObject {
 
     func pause() { player.pause() }
 
+    /// Başka kaynağa geçince yayını tamamen bırak: canlı yayın arabelleği bellekte tutulmasın.
+    /// Kanal hatırlanır; oynat'a basınca canlıdan yeniden açılır.
     func deactivate() {
         player.pause()
+        player.replaceCurrentItem(with: nil)
+        statusObs = nil
         active = false
     }
 

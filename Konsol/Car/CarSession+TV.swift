@@ -56,12 +56,7 @@ extension CarSession {
             done()
             self?.playChannel(c, list: list)
         }
-        if let logo = c.logo {
-            URLSession.shared.dataTask(with: logo) { data, _, _ in
-                guard let data, let img = UIImage(data: data) else { return }
-                DispatchQueue.main.async { li.setImage(img) }
-            }.resume()
-        }
+        if let logo = c.logo { ThumbCache.load(logo) { li.setImage($0) } }
         return li
     }
 

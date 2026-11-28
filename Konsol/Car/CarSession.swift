@@ -266,15 +266,8 @@ final class CarSession: NSObject, ObservableObject {
 
     func switchMode(to m: CarMode) {
         mode = m
-        guard videoAllowed else { return }
-        // Geçince doğrudan seçilebilir listeyi aç: sayfada gezinmeye gerek kalmasın.
-        if m == .browser && !browser.videoFullscreen {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-                guard let self, self.mode == .browser else { return }
-                self.showVideoList()
-            }
-        } else if m == .tv && TVPlayer.shared.channel == nil {
-            showChannelList()
-        }
+        // YouTube'da liste otomatik açılmaz; sayfa olduğu gibi gelir (liste sağdaki düğmede).
+        // TV'de hiç kanal açılmamışsa boş ekran yerine kanal listesi gelir.
+        if m == .tv && videoAllowed && TVPlayer.shared.channel == nil { showChannelList() }
     }
 }

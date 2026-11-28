@@ -15,9 +15,6 @@ extension CarSession {
         if svc.channels.isEmpty {
             Task { @MainActor in
                 await svc.load()
-                #if DEBUG
-                print("TVLIST loaded n=\(svc.channels.count) err=\(svc.error ?? "-")")
-                #endif
                 if !svc.channels.isEmpty { self.showChannelList() }
             }
             return

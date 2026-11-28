@@ -61,6 +61,8 @@ extension NavigationManager {
     func handOff(_ item: MKMapItem, to app: ExternalNavApp) {
         if isNavigating { stop() }
         guard let url = app.directionsURL(to: item) else { return }
+        // Seçilen uygulama ayrı çalışsa da rota Konsol'un araç haritasında da görünsün.
+        showRouteOnly(to: item)
         CarSession.shared.openOnCar(url) { _ in
             // Rotayı telefonda da başlat: araçta uygulama açılamasa bile navigasyon
             // telefonda başlar ve harita uygulaması kendini CarPlay'e yansıtır.

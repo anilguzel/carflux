@@ -63,6 +63,17 @@ final class NavigationManager: ObservableObject {
         }
     }
 
+    /// Rotayı yalnızca araç haritasında çizer (yönlendirme başlatmadan).
+    func showRouteOnly(to item: MKMapItem) {
+        destination = item
+        calculate(to: item) { [weak self] routes in
+            guard let self, let first = routes.first else { return }
+            self.routes = routes
+            CarSession.shared.mode = .map
+            CarSession.shared.carVC?.showRoute(first)
+        }
+    }
+
     private func calculate(to item: MKMapItem, done: @escaping ([MKRoute]) -> Void) {
         let req = MKDirections.Request()
         req.source = MKMapItem.forCurrentLocation()

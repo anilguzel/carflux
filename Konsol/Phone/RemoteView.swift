@@ -104,7 +104,7 @@ struct RemoteView: View {
 
             HStack(spacing: 28) {
                 bigButton("gobackward.10", size: 26) { browser.seek(by: -10) }
-                bigButton("playpause.circle.fill", size: 58) { browser.playPause() }
+                bigButton(browser.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 58) { browser.playPause() }
                 bigButton("goforward.10", size: 26) { browser.seek(by: 10) }
             }
 
@@ -117,7 +117,9 @@ struct RemoteView: View {
                     car.mode = .browser
                     car.showVideoList()
                 }
-                pill("Sesi aç", "speaker.wave.2.fill") { browser.unmute() }
+                pill(browser.isMuted ? "Sesi aç" : "Ses açık",
+                     browser.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill") { browser.unmute() }
+                    .tint(browser.isMuted ? .red : .accentColor)
             }
 
             if browser.videoFullscreen && !browser.fullscreenHasVideo {

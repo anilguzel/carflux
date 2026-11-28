@@ -21,6 +21,10 @@ final class BrowserController: NSObject, ObservableObject {
     @Published private(set) var videoFullscreen = false
     /// Tam ekran açık ama sayfada video bulunamadıysa false.
     @Published private(set) var fullscreenHasVideo = true
+    /// Sayfadaki video sessizde mi / oynuyor mu (telefonda gösterge için).
+    @Published private(set) var isMuted = false
+    @Published private(set) var isPlaying = false
+    private var stateTimer: Timer?
 
     let webView: WKWebView
     private var loadedOnce = false
@@ -37,6 +41,7 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.userContentController.addUserScript(FullscreenScript.viewportScript)
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
+        stateTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.pollState() }
         webView.navigationDelegate = self
         // CarPlay güvenli alan boşlukları sayfayı kaydırıp kesiyordu.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
@@ -193,6 +198,16 @@ final class BrowserController: NSObject, ObservableObject {
         if (!v) return;
         if (v.paused) { v.muted = false; v.play(); } else { v.pause(); }
         """)
+    }
+
+    private func pollState() {
+        webView.callAsyncJavaScript(
+            "const v = document.querySelector('video'); return v ? [v.muted || v.volume === 0, !v.paused] : [false, false];",
+            arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, case .success(let any) = r, let a = any as? [Bool], a.count == 2 else { return }
+            if self.isMuted != a[0] { self.isMuted = a[0] }
+            if self.isPlaying != a[1] { self.isPlaying = a[1] }
+        }
     }
 
     func unmute() {

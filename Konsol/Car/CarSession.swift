@@ -130,6 +130,8 @@ final class CarSession: NSObject, ObservableObject {
 
     func detach() {
         browser.webView.removeFromSuperview()
+        // Ses ve telefondaki liste çalışmaya devam etsin.
+        DispatchQueue.main.async { [browser] in browser.parkOnPhoneIfNeeded() }
         modeButtons = [:]
         contextButton = nil
         recycleButton = nil

@@ -80,6 +80,7 @@ final class BrowserController: NSObject, ObservableObject {
 
     /// Veri harcamamak için sayfa ancak tarayıcı ilk kez açılınca yüklenir.
     func loadHomeIfNeeded() {
+        parkOnPhoneIfNeeded()
         guard !loadedOnce else { return }
         // Kaldığın yerden devam: son açık YouTube sayfası.
         // Yalnızca bir video sayfasıysa kaldığın yerden devam et; arama/boş sayfalar yerine ana sayfa.
@@ -219,6 +220,25 @@ final class BrowserController: NSObject, ObservableObject {
         const a = document.querySelector('a[href*="/watch?v="]:not([href*="' + location.search + '"])');
         if (a) location.href = a.href;
         """)
+    }
+
+    /// Araç bağlı değilken web görünümü hiçbir pencerede olmaz ve WebKit sayfayı çalıştırmaz
+    /// (telefondaki liste boş kalır). Bu durumda telefon penceresinin arkasına görünmez olarak koyulur;
+    /// araç bağlanınca araç ekranına taşınır.
+    func parkOnPhoneIfNeeded() {
+        guard webView.window == nil,
+              let win = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.session.role == .windowApplication })?
+                .windows.first(where: { $0.isKeyWindow }) ?? UIApplication.shared.connectedScenes
+                .compactMap({ ($0 as? UIWindowScene)?.windows.first }).first
+        else { return }
+        webView.removeFromSuperview()
+        webView.transform = .identity
+        webView.frame = CGRect(x: 0, y: 0, width: 640, height: 360)
+        webView.alpha = 0.01
+        webView.isUserInteractionEnabled = false
+        win.insertSubview(webView, at: 0)
     }
 
     func pause() { run("const v = document.querySelector('video'); if (v) v.pause();") }

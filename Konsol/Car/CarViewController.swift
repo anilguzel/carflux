@@ -111,6 +111,8 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
 
     func host(webView: UIView) {
         webView.removeFromSuperview()
+        webView.alpha = 1
+        webView.isUserInteractionEnabled = true
         // Tam ekranda dönüşüm (yakınlaştırma) uygulandığı için frame değil bounds/center ile yerleştirilir.
         webView.autoresizingMask = []
         browserContainer.insertSubview(webView, at: 0)

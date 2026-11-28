@@ -1,6 +1,6 @@
 name: Konsol
 options:
-  bundleIdPrefix: com.anil
+  bundleIdPrefix: app.cabio
   deploymentTarget:
     iOS: "17.0"
 settings:

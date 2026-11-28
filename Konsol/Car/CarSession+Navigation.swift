@@ -162,12 +162,11 @@ extension CarSession {
                 return
             }
 
+            // Kısa tutuldu: araç ekranında ilk bakışta videolar da görünsün. Arama üst çubukta.
             let browse: [(String, String, String)] = [
-                ("Ara", "magnifyingglass", ""),
-                ("Ana sayfa", "house", "https://m.youtube.com/"),
                 ("Abonelikler", "play.square.stack", "https://m.youtube.com/feed/subscriptions"),
                 ("Geçmiş", "clock.arrow.circlepath", "https://m.youtube.com/feed/history"),
-                ("Oynatma listeleri", "list.bullet.rectangle", "https://m.youtube.com/feed/library"),
+                ("Ana sayfa", "house", "https://m.youtube.com/"),
             ]
             let browseItems: [CPListItem] = browse.map { title, icon, url in
                 let li = CPListItem(text: title, detailText: nil, image: UIImage(systemName: icon))
@@ -194,7 +193,7 @@ extension CarSession {
                 return item
             }
             if !videoItems.isEmpty {
-                sections.insert(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil), at: 0)
+                sections.append(CPListSection(items: videoItems, header: "Bu sayfadaki videolar", sectionIndexTitle: nil))
             }
             if videoItems.isEmpty, let hint = emptyHint {
                 let info = CPListItem(text: hint, detailText: nil, image: UIImage(systemName: "person.crop.circle.badge.exclamationmark"))

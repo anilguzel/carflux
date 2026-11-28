@@ -19,6 +19,21 @@ enum FullscreenScript {
         const c = 'width=' + Math.round(w) + ', initial-scale=1, maximum-scale=1, user-scalable=no';
         if (m.content !== c) m.content = c;
       };
+      // YouTube'un "Uygulamayı aç" düğmesi ve tanıtım şeritleri araç ekranında yer kaplamasın.
+      if (location.host.endsWith('youtube.com')) {
+        const hideAppPromos = () => {
+          document.querySelectorAll('button, a, ytm-button-renderer').forEach(el => {
+            const t = (el.innerText || '').trim().toLowerCase();
+            if (t === 'open app' || t === 'uygulamayı aç' || t === 'uygulamada aç') {
+              (el.closest('ytm-button-renderer') || el).style.display = 'none';
+            }
+          });
+          document.querySelectorAll('ytm-mealbar-promo-renderer, ytm-statement-banner-renderer, ytm-promoted-sparkles-web-renderer')
+            .forEach(el => el.style.display = 'none');
+        };
+        hideAppPromos();
+        setInterval(hideAppPromos, 2000);
+      }
       // Site kendi meta etiketini geri yazarsa yeniden uygula.
       new MutationObserver(() => { if (window.__konsolVW) window.konsolViewport(window.__konsolVW); })
         .observe(document.head || document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'] });

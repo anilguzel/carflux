@@ -4,6 +4,15 @@ CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, d
 
 ## Ne yapıyor
 
+**İlk açılış:** konum izni → **Google ile bağlan** (YouTube oturumu; abonelikler, geçmiş, listeler araçta) → varsayılan navigasyon uygulaması (Konsol, Google Maps, Apple Haritalar, Waze, Yandex ya da her seferinde sor). Sonradan telefondaki ⚙︎ Ayarlar'dan değiştirilebilir.
+
+**Araç ekranı (dokunmatik):**
+- Üst çubuk: **YouTube/Harita** geçişi, **Ara** (YouTube) / **Nereye?** (hedef), **Kaydır** (oklarla harita ya da sayfa kaydırma)
+- YouTube'a geçince yerel liste açılır: **Abonelikler, Geçmiş, Ana sayfa** ve sayfadaki videolar (küçük resimli). Dokununca video **tam ekran** başlar.
+- Tam ekranda çubuklar birkaç saniyede kendiliğinden gizlenir; ekrana dokununca geri gelir. Video yerel yakınlaştırmayla ekrana sığdırılır.
+- Sağdaki butonlar: tam ekran/küçült, YouTube listesi, oynat/durdur; haritada yakınlaştır/uzaklaştır/konum.
+- Kaldığın yerden devam: son açık YouTube sayfası hatırlanır.
+
 - **Araç ekranı:** Apple Maps tabanlı harita, arama, 3 rotaya kadar seçenek, Türkçe sesli adım adım yönlendirme ve rotadan çıkınca yeniden hesaplama.
 - **YouTube ve tarayıcı:** Araç ekranında tam ekran çalışır, yalnızca park halinde açılır.
   - Araç en az 10 sn durmuş olmalı ve "Park halindeyim" onayı verilmeli (araç ekranındaki ya da telefondaki buton).

@@ -22,8 +22,10 @@ enum FullscreenScript {
         .konsol-pfs { position: fixed !important; left: 0 !important; top: 0 !important; margin: 0 !important;
           max-width: none !important; max-height: none !important; transform: none !important;
           z-index: 2147483647 !important; background: #000 !important; }
-        .konsol-pfs video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important;
-          object-fit: contain !important; }
+        html.konsol-pfs-on body * { visibility: hidden !important; }
+        html.konsol-pfs-on .konsol-pfs, html.konsol-pfs-on .konsol-pfs * { visibility: visible !important; }
+        .konsol-pfs video { position: fixed !important; left: 0 !important; top: 0 !important;
+          object-fit: contain !important; transform: none !important; background: #000 !important; }
         .konsol-pfs-anc { transform: none !important; filter: none !important; contain: none !important;
           will-change: auto !important; perspective: none !important; backdrop-filter: none !important; }`;
       function addStyle() {
@@ -33,8 +35,16 @@ enum FullscreenScript {
       }
       function size() {
         if (!state.el) return;
-        state.el.style.setProperty('width', window.innerWidth + 'px', 'important');
-        state.el.style.setProperty('height', window.innerHeight + 'px', 'important');
+        const w = window.innerWidth + 'px', h = window.innerHeight + 'px';
+        state.el.style.setProperty('width', w, 'important');
+        state.el.style.setProperty('height', h, 'important');
+        const v = state.el.tagName === 'VIDEO' ? state.el : state.el.querySelector('video');
+        if (v) {
+          if (v.dataset.konsolPfsStyle === undefined) v.dataset.konsolPfsStyle = v.getAttribute('style') || '';
+          v.style.setProperty('width', w, 'important');
+          v.style.setProperty('height', h, 'important');
+          for (let p = v.parentElement; p && p !== state.el; p = p.parentElement) p.classList.add('konsol-pfs-anc');
+        }
       }
       function fire(el) {
         for (const t of ['fullscreenchange', 'webkitfullscreenchange']) {
@@ -65,6 +75,9 @@ enum FullscreenScript {
         state.el = null;
         el.classList.remove('konsol-pfs');
         el.setAttribute('style', el.dataset.konsolPfsStyle || '');
+        el.querySelectorAll('video').forEach(v => {
+          if (v.dataset.konsolPfsStyle !== undefined) { v.setAttribute('style', v.dataset.konsolPfsStyle); delete v.dataset.konsolPfsStyle; }
+        });
         document.documentElement.classList.remove('konsol-pfs-on');
         document.querySelectorAll('.konsol-pfs-anc').forEach(e => e.classList.remove('konsol-pfs-anc'));
         fire(el); post(false);
@@ -91,6 +104,7 @@ enum FullscreenScript {
       def(HTMLVideoElement.prototype, 'webkitSupportsFullscreen', () => true);
       def(HTMLVideoElement.prototype, 'webkitDisplayingFullscreen', () => !!state.el);
       window.addEventListener('resize', size);
+      setInterval(size, 1000);   // YouTube video öğesini değiştirirse yeniden uygula
       // Uygulamadan çağrılır: YouTube'un kendi tam ekranını tetikle.
       window.konsolYTFullscreen = async function (on) {
         if (!on) { if (state.el) { exit(); return 'exited'; } return 'none'; }

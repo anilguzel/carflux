@@ -7,6 +7,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     @Published private(set) var location: CLLocation?
     @Published private(set) var isStationary = false
+    var hasFix: Bool { location != nil }
 
     private let manager = CLLocationManager()
     private var detector = ParkDetector()
@@ -14,6 +15,11 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     func start() {
         guard timer == nil else { return }
+        #if targetEnvironment(simulator)
+        // Simülatörde sabit konum yalnızca bir kez gelir ve hız içermez.
+        detector.staleAfter = .greatestFiniteMagnitude
+        detector.assumeStillWhenSpeedUnknown = true
+        #endif
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.activityType = .automotiveNavigation

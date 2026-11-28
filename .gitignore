@@ -7,3 +7,4 @@ DerivedData/
 *.p8
 *.mobileprovision
 .DS_Store
+build/

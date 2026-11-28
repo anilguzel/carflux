@@ -45,6 +45,13 @@ final class CarSession: NSObject, ObservableObject {
             }
             .store(in: &bag)
 
+        LocationService.shared.$location
+            .map { $0 != nil }
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &bag)
+
         browser.$title
             .removeDuplicates()
             .receive(on: RunLoop.main)
@@ -128,8 +135,20 @@ final class CarSession: NSObject, ObservableObject {
 
     func refresh() {
         objectWillChange.send()
-        carVC?.apply(mode: mode, videoAllowed: videoAllowed, title: browser.title)
+        carVC?.apply(showBrowser: mode == .browser && videoAllowed, hint: bannerHint)
         rebuildButtons()
+    }
+
+    private var bannerHint: String? {
+        guard mode == .browser, !videoAllowed else { return nil }
+        let title = browser.title.isEmpty ? "" : "\n\(browser.title)"
+        if !LocationService.shared.hasFix {
+            return "Konum alınamıyor, görüntü kapalı (ses devam ediyor)" + title
+        }
+        if gate.canConfirm {
+            return "Araç durdu. Görüntü için üstteki \"Park halindeyim\" butonuna bas" + title
+        }
+        return "Görüntü park halindeyken açılır, ses devam ediyor" + title
     }
 
     func rebuildButtons() {

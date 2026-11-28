@@ -81,16 +81,12 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         browserContainer.insertSubview(webView, at: 0)
     }
 
-    func apply(mode: CarMode, videoAllowed: Bool, title: String) {
-        let showBrowser = (mode == .browser && videoAllowed)
+    /// `hint` doluysa harita üstünde neden görüntü olmadığını anlatan bant gösterilir.
+    func apply(showBrowser: Bool, hint: String?) {
         mapView.isHidden = showBrowser
         cursorView.isHidden = !showBrowser
-        if mode == .browser && !videoAllowed {
-            banner.text = "Görüntü park halindeyken açılır, ses devam ediyor" + (title.isEmpty ? "" : "\n\(title)")
-            banner.isHidden = false
-        } else {
-            banner.isHidden = true
-        }
+        banner.text = hint
+        banner.isHidden = (hint == nil)
     }
 
     // MARK: İmleç

@@ -8,6 +8,8 @@ struct ParkDetector {
     var requiredStill = AppConfig.Park.requiredStill
     var staleAfter = AppConfig.Park.staleAfter
     var maxAccuracy = AppConfig.Park.maxAccuracy
+    /// Yalnızca simülatör: sabit konumda hız bilgisi gelmediği için durgun say.
+    var assumeStillWhenSpeedUnknown = false
 
     private var stillSince: Date?
     private var lastFix: Date?
@@ -25,7 +27,7 @@ struct ParkDetector {
         var speed = loc.speed
         if speed < 0 || loc.speedAccuracy < 0 {
             // Hız bilgisi yoksa iki konum arasındaki yer değiştirmeden hesapla.
-            speed = -1
+            speed = assumeStillWhenSpeedUnknown ? 0 : -1
             if let prev = previous {
                 let dt = loc.timestamp.timeIntervalSince(prev.timestamp)
                 if dt > 0 { speed = loc.distance(from: prev) / dt }

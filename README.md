@@ -45,6 +45,10 @@ Bu klasörü özel (private) bir repoya push'la. **Settings → Secrets and vari
 
 ## 3. Onay gelmeden Mac'te deneme (CarPlay Simulator)
 
+**Kısa yol:** `./run.sh` → güncelle, üret, derle, simülatöre kur, konum izni ver, çalıştır. Sonra simülatörde **I/O → External Displays → CarPlay**.
+
+Elle:
+
 ```bash
 brew install xcodegen
 xcodegen generate && open Konsol.xcodeproj

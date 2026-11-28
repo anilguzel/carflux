@@ -115,6 +115,32 @@ enum FullscreenScript {
       window.addEventListener('resize', () => {
         if (document.documentElement.classList.contains('konsol-fs')) tag();
       });
+      // Tam ekran: sayfadaki her şeyi (YouTube başlığı, oynatıcı düğmeleri, yazılar) gizle,
+      // yalnızca video kalsın. Konum değiştirmiyoruz; büyütmeyi uygulama yerel olarak yapıyor.
+      const hideCss = `
+        html.konsol-hide, html.konsol-hide body { background: #000 !important; }
+        html.konsol-hide body * { visibility: hidden !important; }
+        html.konsol-hide video.konsol-v { visibility: visible !important; }`;
+      window.konsolHide = function (on) {
+        let st = document.getElementById('konsol-hide-style');
+        if (!st) {
+          st = document.createElement('style');
+          st.id = 'konsol-hide-style';
+          st.textContent = hideCss;
+          (document.head || document.documentElement).appendChild(st);
+        }
+        const h = document.documentElement;
+        if (!on) {
+          h.classList.remove('konsol-hide');
+          document.querySelectorAll('video.konsol-v').forEach(v => v.classList.remove('konsol-v'));
+          return false;
+        }
+        const v = pick();
+        document.querySelectorAll('video.konsol-v').forEach(e => { if (e !== v) e.classList.remove('konsol-v'); });
+        if (v) v.classList.add('konsol-v');
+        h.classList.add('konsol-hide');
+        return !!v;
+      };
       // Yerel yakınlaştırma için: ana videonun sayfadaki konumu.
       window.konsolVideoRect = function () {
         const v = pick();

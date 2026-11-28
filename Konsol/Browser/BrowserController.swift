@@ -351,12 +351,13 @@ final class BrowserController: NSObject, ObservableObject {
             }
         } else {
             fullscreenHasVideo = true
+            run("if (window.konsolHide) window.konsolHide(false);")
             UIView.animate(withDuration: 0.3) { self.webView.transform = .identity }
         }
     }
 
     private func updateVideoZoom(animated: Bool) {
-        webView.callAsyncJavaScript("return window.konsolVideoRect ? window.konsolVideoRect() : null;",
+        webView.callAsyncJavaScript("if (window.konsolHide) window.konsolHide(true); return window.konsolVideoRect ? window.konsolVideoRect() : null;",
                                     arguments: [:], in: nil, in: .page) { [weak self] result in
             guard let self, self.videoFullscreen else { return }
             var target = CGAffineTransform.identity
@@ -367,9 +368,13 @@ final class BrowserController: NSObject, ObservableObject {
                 let size = self.webView.bounds.size
                 let k = self.pageWidth / iw   // CSS px → pt
                 let rect = CGRect(x: x * k + self.leftInset, y: y * k, width: w * k, height: h * k)
-                let s = min(size.width / rect.width, size.height / rect.height)
+                // Görünen alan: kenar çubuğunun altındaki şerit hariç.
+                let visible = CGRect(x: self.leftInset, y: 0, width: size.width - self.leftInset, height: size.height)
+                let s = min(visible.width / rect.width, visible.height / rect.height)
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                let t = CGPoint(x: -s * (rect.midX - c.x), y: -s * (rect.midY - c.y))
+                // rect merkezini görünen alanın merkezine taşı (dönüşüm görünüm merkezine göre).
+                let t = CGPoint(x: visible.midX - c.x - s * (rect.midX - c.x),
+                                y: visible.midY - c.y - s * (rect.midY - c.y))
                 target = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: t.x, ty: t.y)
                 found = true
             }

@@ -25,10 +25,10 @@ CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, d
 ## 1. Apple tarafı (bir kerelik)
 
 1. Apple Developer Program üyeliği (yıllık 99 $).
-2. **Identifiers → App Groups:** `group.com.anil.cabio`
+2. **Identifiers → App Groups:** `group.app.cabio`
 3. **Identifiers → App IDs:**
-   - `com.anil.cabio` → **App Groups** açık (yukarıdaki grup seçili)
-   - `com.anil.cabio.widgets` → **App Groups** açık (aynı grup)
+   - `app.cabio.ios` → **App Groups** açık (yukarıdaki grup seçili)
+   - `app.cabio.ios.widgets` → **App Groups** açık (aynı grup)
 4. **CarPlay yetkisi başvurusu:** developer.apple.com/contact/carplay → kategori **Navigation**. Örnek metin:
 
    > Cabio is a turn-by-turn navigation app for CarPlay built on MapKit. It provides destination search, up to three route options, voice-guided turn-by-turn directions in Turkish, automatic rerouting, and trip ETA updates on the CarPlay map template. The app will be distributed to internal testers via TestFlight.
@@ -36,9 +36,9 @@ CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, d
    Apple navigasyon yetkisini navigasyon uygulamalarına veriyor; başvuruda video/TV kısmından söz etmek reddedilme riskini artırır. Onay günler-haftalar sürebilir.
 5. Onay gelince **Certificates** → *Apple Distribution* (.p12 olarak dışa aktar).
 6. **Profiles** → iki *App Store* profili:
-   - `com.anil.cabio` → **Additional Entitlements: CarPlay Maps** işaretli
-   - `com.anil.cabio.widgets`
-7. **App Store Connect → My Apps** → yeni uygulama (`com.anil.cabio`).
+   - `app.cabio.ios` → **Additional Entitlements: CarPlay Maps** işaretli
+   - `app.cabio.ios.widgets`
+7. **App Store Connect → My Apps** → yeni uygulama (`app.cabio.ios`).
 8. **App Store Connect → Users and Access → Integrations → Keys** → *App Manager* rolüyle API anahtarı (.p8, Key ID, Issuer ID).
 
 ## 2. GitHub tarafı
@@ -48,7 +48,7 @@ Repo **Settings → Secrets and variables → Actions**:
 | Secret | Değer |
 |---|---|
 | `TEAM_ID` | 10 karakterlik Team ID |
-| `BUNDLE_ID` | `com.anil.cabio` |
+| `BUNDLE_ID` | `app.cabio.ios` |
 | `BUILD_CERTIFICATE_BASE64` | `base64 -i dist.p12 \| pbcopy` |
 | `P12_PASSWORD` | .p12 şifresi |
 | `PROVISION_PROFILE_BASE64` | `base64 -i Konsol.mobileprovision \| pbcopy` |

@@ -4,7 +4,7 @@ import AppIntents
 
 /// Uygulama ile widget/Live Activity arasında paylaşılan sabitler ve modeller.
 enum KonsolShared {
-    static let appGroup = "group.com.anil.cabio"
+    static let appGroup = "group.app.cabio"
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
     static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) }
 

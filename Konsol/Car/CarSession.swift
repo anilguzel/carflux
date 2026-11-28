@@ -265,11 +265,11 @@ final class CarSession: NSObject, ObservableObject {
     private func modeImage(_ m: CarMode, selected: Bool) -> UIImage {
         let name: String
         switch m {
-        case .browser: name = selected ? "play.rectangle.fill" : "play.rectangle"
-        case .map: name = selected ? "map.fill" : "map"
-        case .tv: name = selected ? "tv.fill" : "tv"
+        case .browser: name = selected ? "play.circle.fill" : "play.circle"
+        case .map: name = selected ? "location.circle.fill" : "location.circle"
+        case .tv: name = selected ? "tv.circle.fill" : "tv.circle"
         }
-        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: selected ? .heavy : .regular)
+        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
         return UIImage(systemName: name, withConfiguration: cfg) ?? UIImage()
     }
 

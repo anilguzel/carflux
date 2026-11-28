@@ -126,8 +126,14 @@ extension CarSession {
 
     // MARK: Harita butonları (ekranın sağındaki yuvarlak butonlar)
 
+    /// Sağdaki yuvarlak butonlar — sabit düzen:
+    /// Harita ekranlarında (harita modu ve sürüşte ses modu): 1 yakınlaştır, 2 uzaklaştır, 3 konumum, 4 oynat/durdur.
+    /// Video ekranında: 1 tam ekran, 2 YouTube listesi, 3 (boş), 4 oynat/durdur.
+    /// Oynat/durdur her zaman en altta; harita kontrolleri her zaman aynı sırada.
     func updateMapButtons() {
         guard let map = mapTemplate else { return }
+        let play = mapButton("playpause.fill") { [weak self] in self?.browser.playPause() }
+        let hasMedia = !browser.title.isEmpty
         if mode == .browser && videoAllowed {
             let fs = browser.videoFullscreen
             map.mapButtons = [
@@ -135,22 +141,16 @@ extension CarSession {
                     self?.browser.toggleFullscreen()
                 },
                 mapButton("list.bullet.rectangle") { [weak self] in self?.showVideoList() },
-                mapButton("playpause.fill") { [weak self] in self?.browser.playPause() },
-            ]
-        } else if mode == .browser {
-            // Görüntü kapalı (sürüş): yalnızca ses kontrolü
-            map.mapButtons = [
-                mapButton("playpause.fill") { [weak self] in self?.browser.playPause() },
-                mapButton("plus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: true) },
-                mapButton("minus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: false) },
-                mapButton("location.fill") { [weak self] in self?.carVC?.recenter() },
+                play,
             ]
         } else {
-            map.mapButtons = [
+            var buttons = [
                 mapButton("plus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: true) },
                 mapButton("minus.magnifyingglass") { [weak self] in self?.carVC?.zoomMap(in: false) },
                 mapButton("location.fill") { [weak self] in self?.carVC?.recenter() },
             ]
+            if mode == .browser || hasMedia { buttons.append(play) }
+            map.mapButtons = buttons
         }
     }
 

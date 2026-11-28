@@ -198,33 +198,27 @@ final class CarSession: NSObject, ObservableObject {
                 }
             }
         }
+        // Üst çubuk — sabit düzen:
+        // Sol: 1 mod geçişi (YouTube/Harita), 2 Ara (haritada yer, videoda YouTube araması).
+        // Sağ: 1 Kaydır/Bitti, 2 Bitir (navigasyondayken) ya da Park halindeyim.
         let panning = map.isPanningInterfaceVisible
         let panButton = CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in
             guard let map else { return }
             if map.isPanningInterfaceVisible { map.dismissPanningInterface(animated: true) }
             else { map.showPanningInterface(animated: true) }
         }
-        var leading = [toggle]
-        if mode == .browser && videoAllowed {
-            leading.append(CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch(kind: .video) })
-        } else if mode == .map {
-            leading.append(panButton)
-        }
-        map.leadingNavigationBarButtons = leading
+        let searchKind: CarSearchKind = (mode == .browser && videoAllowed) ? .video : .place
+        let search = CPBarButton(title: "Ara") { [weak self] _ in self?.presentCarSearch(kind: searchKind) }
+        map.leadingNavigationBarButtons = [toggle, search]
         updateMapButtons()
 
-        var trailing: [CPBarButton] = []
+        var trailing: [CPBarButton] = [panButton]
+        if mode == .browser && canConfirmPark {
+            trailing = [CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }]
+        }
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
         }
-        if mode == .browser && videoAllowed {
-            trailing.append(panButton)
-        } else if mode == .map && trailing.count < 2 {
-            trailing.append(CPBarButton(title: "Nereye?") { [weak self] _ in self?.presentCarSearch(kind: .place) })
-        }
-        if mode == .browser && canConfirmPark {
-            trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })
-        }
-        map.trailingNavigationBarButtons = trailing
+        map.trailingNavigationBarButtons = Array(trailing.prefix(2))
     }
 }

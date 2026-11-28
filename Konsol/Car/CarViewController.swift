@@ -163,12 +163,13 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         mapView.setCenter(mapView.convert(p, toCoordinateFrom: mapView), animated: false)
     }
 
+    /// Kamera yüksekliğini değiştirerek yakınlaştırır; konum takibi açıkken de çalışır
+    /// (bölge ayarlamak takip modunda hemen geri alınıyordu).
     func zoomMap(in zoomIn: Bool) {
-        var r = mapView.region
+        let cam = mapView.camera.copy() as! MKMapCamera
         let k = zoomIn ? 0.5 : 2.0
-        r.span = MKCoordinateSpan(latitudeDelta: min(max(r.span.latitudeDelta * k, 0.002), 60),
-                                  longitudeDelta: min(max(r.span.longitudeDelta * k, 0.002), 60))
-        mapView.setRegion(r, animated: true)
+        cam.centerCoordinateDistance = min(max(cam.centerCoordinateDistance * k, 250), 3_000_000)
+        mapView.setCamera(cam, animated: true)
     }
 
     var browserCenter: CGPoint { CGPoint(x: browserContainer.bounds.midX, y: browserContainer.bounds.midY) }

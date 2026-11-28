@@ -20,6 +20,8 @@ final class NavigationManager: ObservableObject {
     private var steps: [MKRoute.Step] = []
     private var stepIndex = 0
     private var announcedNear = false
+    /// Bu manevra için henüz söylenmemiş uyarı mesafeleri (m).
+    private var pendingCallouts: [CLLocationDistance] = []
     private var offRouteCount = 0
     private var rerouting = false
     private let speech = AVSpeechSynthesizer()
@@ -135,9 +137,11 @@ final class NavigationManager: ObservableObject {
             return
         }
 
-        if !announcedNear, toManeuver < Cfg.announceWithin, toManeuver > Cfg.maneuverReached * 2 {
-            announcedNear = true
-            say("\(Int(toManeuver / 50) * 50) metre sonra, \(step.instructions)")
+        // Mesafeye göre kademeli uyarı: 1 km, 300 m, 100 m (manevra o kadar uzaksa).
+        if let next = pendingCallouts.first, toManeuver <= next, toManeuver > Cfg.maneuverReached * 2 {
+            pendingCallouts.removeAll { $0 >= toManeuver }
+            let text = toManeuver >= 900 ? "1 kilometre sonra" : "\(max(50, Int(toManeuver / 50) * 50)) metre sonra"
+            say("\(text), \(step.instructions)")
         }
 
         let rest: CLLocationDistance = steps.dropFirst(stepIndex + 1).reduce(0.0) { $0 + $1.distance } + toManeuver
@@ -158,6 +162,7 @@ final class NavigationManager: ObservableObject {
     private func announceCurrentStep() {
         guard stepIndex < steps.count else { return }
         let step = steps[stepIndex]
+        pendingCallouts = [1000, 300, 100].filter { $0 < step.distance - 50 }
         currentInstruction = step.instructions
         car.setManeuver(step.instructions, distance: step.distance)
         say(step.instructions)

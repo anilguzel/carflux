@@ -171,7 +171,8 @@ final class BrowserController: NSObject, ObservableObject {
           (isShort ? shorts : long).push({id: m[1], title: title.slice(0, 120), url: href});
         }
         // Araç ekranı yatay: önce normal videolar, Shorts en sonda.
-        const out = long.concat(shorts).slice(0, 30);
+        const all = long.concat(shorts);
+        const out = all.slice(Math.max(0, all.length - 30));
         return out;
         """
         webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
@@ -252,6 +253,14 @@ final class BrowserController: NSObject, ObservableObject {
         ]
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// YouTube sonsuz kaydırma: sayfanın sonuna in ki yeni videolar yüklensin.
+    /// Listede daha önce görülenleri tekrar göstermemek için sayaç artar.
+    private(set) var listOffset = 0
+    func loadMore() {
+        listOffset += 1
+        run("window.scrollTo(0, document.documentElement.scrollHeight);")
     }
 
     func unmute() {

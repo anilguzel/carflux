@@ -31,6 +31,16 @@ struct RemoteView: View {
                     .controlSize(.large)
                 }
 
+                if !car.carConnected {
+                    Label("Telefonu arabaya bağlayınca Konsol araç ekranında açılır. Buradan arayıp oynatabilirsin; görüntü araçta park halindeyken gösterilir.",
+                          systemImage: "car")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+                }
+
                 nowPlaying
 
                 DisclosureGroup(isExpanded: $showPad) {

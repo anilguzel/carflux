@@ -198,7 +198,22 @@ extension CarSession {
                 return item
             }
             if !videoItems.isEmpty {
-                let sec = CPListSection(items: videoItems, header: videosFirst ? nil : "Bu sayfadaki videolar", sectionIndexTitle: nil)
+                var rows = videoItems
+                if rows.count < CPListTemplate.maximumItemCount - browseItems.count {
+                    // Sayfanın aşağısını yükle ve listeyi yenile.
+                    let more = CPListItem(text: "Daha fazla video", detailText: nil, image: UIImage(systemName: "arrow.down.circle"))
+                    more.handler = { [weak self] _, done in
+                        ic.popTemplate(animated: false, completion: nil)
+                        done()
+                        guard let self else { return }
+                        self.browser.loadMore()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                            self.showVideoList(retries: 1, videosFirst: true, title: title)
+                        }
+                    }
+                    rows.append(more)
+                }
+                let sec = CPListSection(items: rows, header: videosFirst ? nil : "Bu sayfadaki videolar", sectionIndexTitle: nil)
                 if videosFirst { sections.insert(sec, at: 0) } else { sections.append(sec) }
             }
             if videoItems.isEmpty, let hint = emptyHint {

@@ -115,6 +115,14 @@ final class BrowserController: NSObject, ObservableObject {
                 "return document.querySelector('ytm-pivot-bar-renderer, header') ? Math.round(document.querySelector('ytm-pivot-bar-renderer, header').getBoundingClientRect().width) : innerWidth",
                 arguments: [:], in: nil, in: .page) { r in
                 guard let w = (try? r.get()) as? Double else { return }
+                self.webView.callAsyncJavaScript(
+                    "const l=document.querySelector('ytm-home-logo, .mobile-topbar-header-endpoint, #home-icon');const r=l?l.getBoundingClientRect():null;return r?[Math.round(r.left),Math.round(r.width)].join(','):'none'",
+                    arguments: [:], in: nil, in: .page) { r2 in
+                    let win = self.webView.convert(self.webView.bounds, to: nil)
+                    NSLog("[KonsolDBG] logo=%@ webInWindow=%@ winSafe=%@ svSafe=%@", String(describing: try? r2.get()),
+                          NSCoder.string(for: win), NSCoder.string(for: self.webView.window?.safeAreaInsets ?? .zero),
+                          NSCoder.string(for: self.webView.scrollView.safeAreaInsets))
+                }
                 // Hâlâ taşıyorsa ve video oynamıyorsa sayfayı yeni boyutla yeniden yükle.
                 if w > sizeNow.width + 4 && !self.videoFullscreen && self.reloadedFor != sizeNow {
                     self.reloadedFor = sizeNow

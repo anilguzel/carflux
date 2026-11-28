@@ -408,11 +408,6 @@ final class BrowserController: NSObject, ObservableObject {
         }
         let box = visibleBoxInPage()
         let js = "if (!window.konsolHide) return false; return window.konsolHide(true, box);"
-        #if DEBUG
-        webView.callAsyncJavaScript("const v = document.querySelector('video.konsol-v'); const c = v ? getComputedStyle(v) : null; const r = v ? v.getBoundingClientRect() : null; return [window.innerWidth, window.innerHeight, c && [c.position, c.left, c.top, c.width, c.height, c.objectFit, c.transform].join(','), r && [r.x, r.y, r.width, r.height].join(','), v && [v.videoWidth, v.videoHeight, v.getAttribute('style')].join(',')].join(' | ');", arguments: [:], in: nil, in: .page) { [weak self] r in
-            print("FSDBG box=\(box) bounds=\(self?.webView.bounds ?? .zero) sv=\(self?.webView.superview?.bounds ?? .zero) win=\(self?.webView.window?.bounds ?? .zero) left=\(self?.leftInset ?? -1) js=\(r)")
-        }
-        #endif
         webView.callAsyncJavaScript(js, arguments: ["box": box], in: nil, in: .page) { [weak self] result in
             guard let self, self.videoFullscreen else { return }
             var found = false

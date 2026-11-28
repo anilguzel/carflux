@@ -92,6 +92,17 @@ final class BrowserController: NSObject, ObservableObject {
         let sv = webView.scrollView
         let w = webView.bounds.width
         if w > 50 { run("if (window.konsolViewport) window.konsolViewport(w);", args: ["w": Double(w)]) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self else { return }
+            let sv = self.webView.scrollView
+            self.webView.callAsyncJavaScript(
+                "return [innerWidth, document.documentElement.clientWidth, document.documentElement.scrollWidth, scrollX, (document.querySelector('meta[name=viewport]')||{}).content||'-', getComputedStyle(document.documentElement).getPropertyValue('padding-left')].join(' | ')",
+                arguments: [:], in: nil, in: .page) { r in
+                NSLog("[Konsol] web=%@ zoom=%.2f off=%@ size=%@ inset=%@ js=%@", NSCoder.string(for: self.webView.frame),
+                      sv.zoomScale, NSCoder.string(for: sv.contentOffset), NSCoder.string(for: sv.contentSize),
+                      NSCoder.string(for: sv.adjustedContentInset), String(describing: try? r.get()))
+            }
+        }
         if sv.zoomScale != sv.minimumZoomScale { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
         if sv.contentOffset.x != 0 { sv.contentOffset.x = 0 }
     }

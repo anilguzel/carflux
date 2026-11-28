@@ -237,7 +237,8 @@ final class CarSession: NSObject, ObservableObject {
             b.buttonStyle = mode == m ? .rounded : .none
         }
         let leading = [modeButtons[.map]!, modeButtons[.browser]!]
-        if map.leadingNavigationBarButtons != leading { map.leadingNavigationBarButtons = leading }
+        // Aynı düğmelerle yeniden atanır: görünüş tazelenir, odak yerinde kalır.
+        map.leadingNavigationBarButtons = leading
         updateMapButtons()
 
         var trailing = [modeButtons[.tv]!]
@@ -258,7 +259,7 @@ final class CarSession: NSObject, ObservableObject {
             }
         }
         if let c = contextButton { trailing.append(c) }
-        if map.trailingNavigationBarButtons != trailing { map.trailingNavigationBarButtons = trailing }
+        map.trailingNavigationBarButtons = trailing
     }
 
     private func modeImage(_ m: CarMode, selected: Bool) -> UIImage {

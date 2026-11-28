@@ -250,7 +250,6 @@ enum FullscreenScript {
           h.classList.remove('konsol-hide');
           h.style.removeProperty('--konsol-w');
           h.style.removeProperty('--konsol-h');
-          if (h.dataset.konsolZoom !== undefined) { h.style.zoom = h.dataset.konsolZoom; delete h.dataset.konsolZoom; }
           document.querySelectorAll('video.konsol-v').forEach(v => v.classList.remove('konsol-v'));
           return false;
         }
@@ -269,16 +268,6 @@ enum FullscreenScript {
         if (!v) return null;
         let r = v.getBoundingClientRect();
         if (r.width < 20 || r.height < 20) return null;
-        // Her ekran boyutu için: video görünen alandan büyükse (kısa/geniş araç ekranları)
-        // sayfayı küçült ki videonun tamamı çizilsin; yerel yakınlaştırma sonra ekrana sığdırır.
-        const h = document.documentElement;
-        for (let i = 0; i < 3 && (r.height > window.innerHeight * 0.98 || r.width > window.innerWidth * 1.001); i++) {
-          if (h.dataset.konsolZoom === undefined) h.dataset.konsolZoom = h.style.zoom || '';
-          const cur = parseFloat(h.style.zoom) || 1;
-          const k = Math.min(window.innerWidth / r.width, (window.innerHeight * 0.96) / r.height);
-          h.style.zoom = String(Math.max(0.3, cur * k));
-          r = v.getBoundingClientRect();
-        }
         // Video görünen alanın dışındaysa (sayfa kaydırılmış) önce görünür yap:
         // WebKit ekran dışındaki içeriği çizmez, yakınlaştırma boş alanı büyütür.
         if (r.top < 0 || r.bottom > window.innerHeight + 1) {

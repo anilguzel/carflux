@@ -225,11 +225,12 @@ extension CarSession: CPSearchTemplateDelegate {
 // MARK: Sürükleme (CPMapTemplateDelegate)
 
 extension CarSession {
-    func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
+    @objc func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
+        NSLog("[Konsol] pan began")
         lastPan = .zero
     }
 
-    func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint,
+    @objc func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint,
                      velocity: CGPoint) {
         let d = CGPoint(x: translation.x - lastPan.x, y: translation.y - lastPan.y)
         lastPan = translation

@@ -12,7 +12,9 @@ targets:
     type: application
     platform: iOS
     sources:
+      # Senkron klasör: yeni dosyalar xcodegen'e gerek kalmadan projeye girer.
       - path: Konsol
+        type: syncedFolder
     entitlements:
       path: Konsol/Konsol.entitlements
       properties:
@@ -51,6 +53,7 @@ targets:
     platform: iOS
     sources:
       - path: KonsolTests
+        type: syncedFolder
     dependencies:
       - target: Konsol
     settings:

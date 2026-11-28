@@ -8,7 +8,7 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # CI bunu secret'tan ezer; widget kimliği buna göre türetilir.
-    KONSOL_BUNDLE_ID: com.anil.konsol
+    KONSOL_BUNDLE_ID: com.anil.cabio
     KONSOL_APP_PROFILE: ""
     KONSOL_WIDGET_PROFILE: ""
 fileGroups:
@@ -30,11 +30,11 @@ targets:
       path: Config/Konsol.entitlements
       properties:
         com.apple.developer.carplay-maps: true
-        com.apple.security.application-groups: [group.com.anil.konsol]
+        com.apple.security.application-groups: [group.com.anil.cabio]
     info:
       path: Config/Info.plist
       properties:
-        CFBundleDisplayName: Konsol
+        CFBundleDisplayName: Cabio
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
@@ -46,8 +46,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleURLTypes:
-          - CFBundleURLName: com.anil.konsol
-            CFBundleURLSchemes: [konsol]
+          - CFBundleURLName: com.anil.cabio
+            CFBundleURLSchemes: [cabio]
         LSApplicationQueriesSchemes: [comgooglemaps, waze, yandexnavi, yandexmaps]
         NSLocationWhenInUseUsageDescription: "Navigasyon ve aracın park halinde olup olmadığını anlamak için konum gerekiyor. Araç hareket ederken araç ekranında video gösterilmez."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Navigasyon ve park algılaması için konum gerekiyor."
@@ -80,11 +80,11 @@ targets:
     entitlements:
       path: Config/KonsolWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.anil.konsol]
+        com.apple.security.application-groups: [group.com.anil.cabio]
     info:
       path: Config/KonsolWidgets-Info.plist
       properties:
-        CFBundleDisplayName: Konsol
+        CFBundleDisplayName: Cabio
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -110,7 +110,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.anil.konsol.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.anil.cabio.tests
 
 schemes:
   Konsol:

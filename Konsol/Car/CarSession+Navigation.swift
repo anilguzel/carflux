@@ -291,7 +291,7 @@ extension CarSession {
     func carGo(to item: MKMapItem) {
         if NavigationManager.shared.go(to: item) { return }
         guard let ic = interfaceController else { return }
-        var options: [(String, () -> Void)] = [("Konsol (bu ekranda)", { NavigationManager.shared.preview(item) })]
+        var options: [(String, () -> Void)] = [("Cabio (bu ekranda)", { NavigationManager.shared.preview(item) })]
         for app in ExternalNavApp.installed {
             options.append((app.title, { NavigationManager.shared.handOff(item, to: app) }))
         }

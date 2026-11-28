@@ -94,7 +94,7 @@ struct NavView: View {
                                 isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
                                 titleVisibility: .visible,
                                 presenting: picked) { item in
-                Button("Konsol (araç ekranında)") { nav.preview(item) }
+                Button("Cabio (araç ekranında)") { nav.preview(item) }
                 ForEach(apps) { app in
                     Button(app.title) { nav.handOff(item, to: app) }
                 }

@@ -290,7 +290,7 @@ final class BrowserController: NSObject, ObservableObject {
         guard !title.isEmpty, !TVPlayer.shared.active else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title.replacingOccurrences(of: " - YouTube", with: ""),
-            MPMediaItemPropertyArtist: "Konsol",
+            MPMediaItemPropertyArtist: "Cabio",
             MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]

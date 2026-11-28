@@ -85,7 +85,7 @@ enum NavPreference: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .ask: return "Her seferinde sor"
-        case .konsol: return "Konsol (araç ekranında)"
+        case .konsol: return "Cabio (araç ekranında)"
         default: return external?.title ?? rawValue
         }
     }

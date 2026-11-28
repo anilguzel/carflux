@@ -111,7 +111,7 @@ struct NowPlayingView: View {
                 Spacer()
             }
             Spacer(minLength: 0)
-            Text(empty ? "Konsol" : s.title)
+            Text(empty ? "Cabio" : s.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(3)
                 .foregroundStyle(.white)
@@ -184,7 +184,7 @@ struct NowPlayingView: View {
         HStack(spacing: 8) {
             Image(systemName: s.source == .tv ? "tv.fill" : "play.rectangle.fill").font(.title3)
             VStack(alignment: .leading, spacing: 1) {
-                Text(empty ? "Konsol" : s.title).font(.headline).lineLimit(1)
+                Text(empty ? "Cabio" : s.title).font(.headline).lineLimit(1)
                 Text(empty ? "Hazır" : (s.isPlaying ? "Oynuyor" : "Durdu")).font(.caption)
             }
         }

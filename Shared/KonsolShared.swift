@@ -4,16 +4,16 @@ import AppIntents
 
 /// Uygulama ile widget/Live Activity arasında paylaşılan sabitler ve modeller.
 enum KonsolShared {
-    static let appGroup = "group.com.anil.konsol"
+    static let appGroup = "group.com.anil.cabio"
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
     static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) }
 
-    /// Widget düğmelerinin açtığı derin bağlantılar: konsol://youtube, konsol://map ...
+    /// Widget düğmelerinin açtığı derin bağlantılar: cabio://youtube, cabio://map ...
     enum Action: String {
         case youtube, map, tv, playpause, next, list
     }
 
-    static func url(_ action: Action) -> URL { URL(string: "konsol://\(action.rawValue)")! }
+    static func url(_ action: Action) -> URL { URL(string: "cabio://\(action.rawValue)")! }
 
     /// Uygulama açılışta bağlar; widget düğmeleri (intent) uygulama sürecinde bunu çağırır.
     nonisolated(unsafe) static var handler: ((Action) -> Void)?
@@ -91,5 +91,5 @@ struct KonsolActivityAttributes: ActivityAttributes {
         var subtitle: String
         var isPlaying: Bool
     }
-    var name: String = "Konsol"
+    var name: String = "Cabio"
 }

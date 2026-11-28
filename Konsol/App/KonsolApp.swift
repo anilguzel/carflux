@@ -23,10 +23,10 @@ struct KonsolApp: App {
     }
 }
 
-/// Widget / Live Activity düğmeleri: konsol://youtube, map, playpause, list
+/// Widget / Live Activity düğmeleri: cabio://youtube, map, tv, playpause, next, list
 enum DeepLink {
     static func handle(_ url: URL) {
-        guard url.scheme == "konsol", let action = KonsolShared.Action(rawValue: url.host ?? "") else { return }
+        guard url.scheme == "cabio", let action = KonsolShared.Action(rawValue: url.host ?? "") else { return }
         perform(action)
     }
 

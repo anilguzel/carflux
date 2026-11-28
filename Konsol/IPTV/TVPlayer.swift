@@ -101,7 +101,7 @@ final class TVPlayer: ObservableObject {
         guard let c = channel else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: c.name,
-            MPMediaItemPropertyArtist: "Konsol TV",
+            MPMediaItemPropertyArtist: "Cabio TV",
             MPNowPlayingInfoPropertyIsLiveStream: true,
         ]
     }

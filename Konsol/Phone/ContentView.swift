@@ -150,7 +150,7 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        page("car.rear.and.tire.marks", "Konsol'a hoş geldin",
+        page("car.rear.and.tire.marks", "Cabio'ya hoş geldin",
              "Araç ekranında YouTube ve navigasyon. Görüntü park halindeyken açılır, sürüşte ses devam eder.") {
             Button("Başlayalım") { step = 1 }.buttonStyle(.borderedProminent).controlSize(.large)
         }
@@ -195,7 +195,7 @@ struct OnboardingView: View {
             .pickerStyle(.inline)
             .labelsHidden()
             .frame(maxHeight: 220)
-            Button("Konsol'u aç") {
+            Button("Cabio'yu aç") {
                 UserDefaults.standard.set(true, forKey: "onboarded")
                 LocationService.shared.start()
                 onboarded = true

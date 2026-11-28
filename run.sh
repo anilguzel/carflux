@@ -9,6 +9,7 @@ git pull --ff-only
 
 command -v xcodegen >/dev/null || { echo "▸ XcodeGen kuruluyor"; brew install xcodegen; }
 echo "▸ Proje üretiliyor"
+rm -f Konsol/Info.plist Konsol/Konsol.entitlements  # eski konumdan kalanlar
 xcodegen generate --quiet
 
 # Açık bir iPhone simülatörü varsa onu, yoksa ilk uygun iPhone'u kullan.

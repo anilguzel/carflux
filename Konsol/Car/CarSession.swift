@@ -70,7 +70,7 @@ final class CarSession: NSObject, ObservableObject {
         browser.$videoFullscreen
             .removeDuplicates()
             .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.rebuildButtons() }
+            .sink { [weak self] _ in self?.refresh() }
             .store(in: &bag)
 
         browser.$title
@@ -155,7 +155,9 @@ final class CarSession: NSObject, ObservableObject {
 
     func refresh() {
         objectWillChange.send()
-        carVC?.apply(showBrowser: mode == .browser && videoAllowed, hint: bannerHint)
+        let showBrowser = mode == .browser && videoAllowed
+        carVC?.apply(showBrowser: showBrowser, hint: bannerHint)
+        applyImmersive(showBrowser && browser.videoFullscreen)
         rebuildButtons()
     }
 
@@ -169,6 +171,15 @@ final class CarSession: NSObject, ObservableObject {
             return "Araç durdu. Görüntü için üstteki \"Park halindeyim\" butonuna bas" + title
         }
         return "Görüntü park halindeyken açılır, ses devam ediyor" + title
+    }
+
+    /// Tam ekran video: çubuklar birkaç saniye sonra kendiliğinden gizlenir,
+    /// ekrana dokununca geri gelir; video tüm alanı kullanır.
+    private func applyImmersive(_ on: Bool) {
+        carVC?.setFullBleed(on)
+        guard let map = mapTemplate else { return }
+        map.automaticallyHidesNavigationBar = on
+        map.hidesButtonsWithNavigationBar = on
     }
 
     func rebuildButtons() {

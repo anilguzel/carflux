@@ -13,6 +13,18 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
     /// İmleç, tarayıcı görünümünün koordinatlarında.
     private(set) var cursorPoint: CGPoint?
     private var cursorFade: Timer?
+    private var safeConstraints: [NSLayoutConstraint] = []
+    private var fullConstraints: [NSLayoutConstraint] = []
+    private var fullBleed = false
+
+    /// Tam ekran videoda tarayıcı, çubukların altına da uzanarak tüm ekranı kullanır.
+    func setFullBleed(_ on: Bool) {
+        guard on != fullBleed, !safeConstraints.isEmpty else { return }
+        fullBleed = on
+        NSLayoutConstraint.deactivate(on ? safeConstraints : fullConstraints)
+        NSLayoutConstraint.activate(on ? fullConstraints : safeConstraints)
+        UIView.animate(withDuration: 0.25) { self.view.layoutIfNeeded() }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -49,11 +61,20 @@ final class CarViewController: UIViewController, MKMapViewDelegate {
         browserContainer.addSubview(cursorView)
 
         let safe = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
+        safeConstraints = [
             browserContainer.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
             browserContainer.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
             browserContainer.topAnchor.constraint(equalTo: safe.topAnchor),
             browserContainer.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+        ]
+        fullConstraints = [
+            browserContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            browserContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            browserContainer.topAnchor.constraint(equalTo: view.topAnchor),
+            browserContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ]
+        NSLayoutConstraint.activate(safeConstraints)
+        NSLayoutConstraint.activate([
 
             mapView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             mapView.trailingAnchor.constraint(equalTo: view.trailingAnchor),

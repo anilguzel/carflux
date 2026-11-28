@@ -2,18 +2,21 @@ import Foundation
 import ActivityKit
 import WidgetKit
 import Combine
+import UIKit
+import ImageIO
 
 /// Live Activity ve widget verisini güncel tutar.
-/// Navigasyon sürerken navigasyon, değilse oynayan video gösterilir.
+/// Navigasyon sürerken navigasyon, değilse oynayan video ya da TV gösterilir.
 final class LiveActivityManager {
     static let shared = LiveActivityManager()
 
     private var activity: Activity<KonsolActivityAttributes>?
     private var lastState: KonsolActivityAttributes.ContentState?
-    private var lastWidget: String = ""
+    private var widget = WidgetState.load()
+    private var artworkFor: String?
     private var bag = Set<AnyCancellable>()
 
-    /// Navigasyon değişikliklerini dinler (uygulama açılışında bir kez çağrılır).
+    /// Navigasyon ve TV değişikliklerini dinler (uygulama açılışında bir kez çağrılır).
     func start() {
         let nav = NavigationManager.shared
         nav.$currentInstruction.combineLatest(nav.$remainingText, nav.$isNavigating)
@@ -22,32 +25,65 @@ final class LiveActivityManager {
                 guard let self else { return }
                 if navigating {
                     self.showNavigation(instruction: instruction.isEmpty ? "Navigasyon" : instruction, remaining: remaining)
-                } else if self.lastState?.kind == "nav" {
+                } else if !self.widget.navInstruction.isEmpty || self.lastState?.kind == "nav" {
                     self.navigationEnded()
                 }
+            }
+            .store(in: &bag)
+
+        let tv = TVPlayer.shared
+        tv.$channel.combineLatest(tv.$isPlaying, tv.$active)
+            .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
+            .sink { [weak self] channel, playing, active in
+                guard let self, let c = channel, active else { return }
+                self.showTV(c, isPlaying: playing)
             }
             .store(in: &bag)
     }
 
     func showVideo(title: String, isPlaying: Bool) {
-        guard !NavigationManager.shared.isNavigating else { return }
         let clean = title.replacingOccurrences(of: " - YouTube", with: "")
         guard !clean.isEmpty else { return }
+        var w = widget
+        w.source = .video
+        w.title = clean
+        w.subtitle = "YouTube"
+        w.isPlaying = isPlaying
+        if let id = CarSession.shared.browser.videoID {
+            saveArtwork(key: "yt-\(id)", url: URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg"), into: &w)
+        }
+        commit(w)
+        guard !NavigationManager.shared.isNavigating else { return }
         update(.init(kind: "video", title: clean, subtitle: isPlaying ? "YouTube • oynuyor" : "YouTube • durdu",
                      isPlaying: isPlaying))
-        saveWidget(title: clean, isPlaying: isPlaying, nav: "")
+    }
+
+    func showTV(_ c: TVChannel, isPlaying: Bool) {
+        var w = widget
+        w.source = .tv
+        w.title = c.name
+        w.subtitle = "Canlı TV"
+        w.isPlaying = isPlaying
+        saveArtwork(key: "tv-\(c.id)", url: c.logo, into: &w)
+        commit(w)
+        guard !NavigationManager.shared.isNavigating else { return }
+        update(.init(kind: "tv", title: c.name, subtitle: isPlaying ? "Canlı TV • oynuyor" : "Canlı TV • durdu",
+                     isPlaying: isPlaying))
     }
 
     func showNavigation(instruction: String, remaining: String) {
         update(.init(kind: "nav", title: instruction, subtitle: remaining, isPlaying: false))
-        let d = KonsolShared.defaults
-        saveWidget(title: d.string(forKey: KonsolShared.Key.lastTitle) ?? "", isPlaying: d.bool(forKey: KonsolShared.Key.isPlaying),
-                   nav: "\(instruction) • \(remaining)")
+        var w = widget
+        w.navInstruction = instruction
+        w.navRemaining = remaining
+        commit(w)
     }
 
     func navigationEnded() {
-        let d = KonsolShared.defaults
-        saveWidget(title: d.string(forKey: KonsolShared.Key.lastTitle) ?? "", isPlaying: false, nav: "")
+        var w = widget
+        w.navInstruction = ""
+        w.navRemaining = ""
+        commit(w)
         end()
     }
 
@@ -69,15 +105,37 @@ final class LiveActivityManager {
         }
     }
 
-    /// Widget verisi; yalnızca değişince yeniden çizdir (pil dostu).
-    private func saveWidget(title: String, isPlaying: Bool, nav: String) {
-        let key = "\(title)|\(isPlaying)|\(nav)"
-        guard key != lastWidget else { return }
-        lastWidget = key
-        let d = KonsolShared.defaults
-        d.set(title, forKey: KonsolShared.Key.lastTitle)
-        d.set(isPlaying, forKey: KonsolShared.Key.isPlaying)
-        d.set(nav, forKey: KonsolShared.Key.navText)
+    /// Yalnızca değişince yaz ve widget'ları yeniden çizdir (pil dostu).
+    private func commit(_ w: WidgetState) {
+        guard w != widget else { return }
+        widget = w
+        w.save()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Kapak/logo widget için küçültülüp App Group klasörüne yazılır (widget internetten resim çekemez).
+    private func saveArtwork(key: String, url: URL?, into w: inout WidgetState) {
+        let file = "artwork.jpg"
+        if artworkFor == key { w.artwork = file; return }
+        artworkFor = key
+        w.artwork = nil
+        guard let url, let dir = KonsolShared.container else { return }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let data, let self,
+                  let src = CGImageSourceCreateWithData(data as CFData, nil),
+                  let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                      kCGImageSourceCreateThumbnailFromImageAlways: true,
+                      kCGImageSourceThumbnailMaxPixelSize: 480,
+                  ] as CFDictionary),
+                  let jpg = UIImage(cgImage: cg).jpegData(compressionQuality: 0.8) else { return }
+            try? jpg.write(to: dir.appendingPathComponent(file), options: .atomic)
+            DispatchQueue.main.async {
+                guard self.artworkFor == key else { return }
+                var w = self.widget
+                w.artwork = file
+                self.widget = WidgetState() // commit'in değişikliği görmesi için
+                self.commit(w)
+            }
+        }.resume()
     }
 }

@@ -1,29 +1,91 @@
 import Foundation
 import ActivityKit
+import AppIntents
 
 /// Uygulama ile widget/Live Activity arasında paylaşılan sabitler ve modeller.
 enum KonsolShared {
     static let appGroup = "group.com.anil.konsol"
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
-
-    enum Key {
-        static let lastTitle = "w.lastTitle"
-        static let isPlaying = "w.isPlaying"
-        static let navText = "w.navText"
-    }
+    static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) }
 
     /// Widget düğmelerinin açtığı derin bağlantılar: konsol://youtube, konsol://map ...
     enum Action: String {
-        case youtube, map, playpause, list
+        case youtube, map, tv, playpause, next, list
     }
 
     static func url(_ action: Action) -> URL { URL(string: "konsol://\(action.rawValue)")! }
+
+    /// Uygulama açılışta bağlar; widget düğmeleri (intent) uygulama sürecinde bunu çağırır.
+    nonisolated(unsafe) static var handler: ((Action) -> Void)?
 }
 
-/// Live Activity: oynayan video ya da süren navigasyon (kilit ekranı, Dynamic Island, CarPlay).
+/// Widget'ların okuduğu anlık durum (App Group'ta JSON).
+struct WidgetState: Codable, Equatable {
+    enum Source: String, Codable { case none, video, tv }
+    var source: Source = .none
+    var title: String = ""
+    var subtitle: String = ""
+    var isPlaying = false
+    var navInstruction: String = ""
+    var navRemaining: String = ""
+    /// Kapak/logo dosyası App Group klasöründe (widget uzak resim indiremez).
+    var artwork: String?
+
+    private static let key = "w.state"
+
+    static func load() -> WidgetState {
+        guard let d = KonsolShared.defaults.data(forKey: key),
+              let s = try? JSONDecoder().decode(WidgetState.self, from: d) else { return WidgetState() }
+        return s
+    }
+
+    func save() {
+        if let d = try? JSONEncoder().encode(self) { KonsolShared.defaults.set(d, forKey: Self.key) }
+    }
+
+    var artworkURL: URL? { artwork.flatMap { KonsolShared.container?.appendingPathComponent($0) } }
+    var isNavigating: Bool { !navInstruction.isEmpty }
+}
+
+// MARK: - Widget düğmeleri (iOS 17 etkileşimli widget)
+
+/// Oynat/durdur: uygulamayı açmadan, uygulamanın sürecinde çalışır (ses uygulaması niyeti).
+struct PlayPauseIntent: AudioPlaybackIntent {
+    static var title: LocalizedStringResource = "Oynat / durdur"
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { KonsolShared.handler?(.playpause) }
+        return .result()
+    }
+}
+
+/// Sonraki: TV'de sonraki kanal, YouTube'da sıradaki video.
+struct NextIntent: AudioPlaybackIntent {
+    static var title: LocalizedStringResource = "Sonraki"
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { KonsolShared.handler?(.next) }
+        return .result()
+    }
+}
+
+/// Bölüm aç: uygulamayı açar ve araç ekranını o bölüme geçirir.
+struct OpenSectionIntent: AppIntent {
+    static var title: LocalizedStringResource = "Bölüm aç"
+    static var openAppWhenRun = true
+    @Parameter(title: "Bölüm") var section: String
+    init() {}
+    init(_ section: KonsolShared.Action) { self.section = section.rawValue }
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            if let a = KonsolShared.Action(rawValue: section) { KonsolShared.handler?(a) }
+        }
+        return .result()
+    }
+}
+
+/// Live Activity: oynayan video/TV ya da süren navigasyon (kilit ekranı, Dynamic Island, CarPlay).
 struct KonsolActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        /// "video" ya da "nav"
+        /// "video", "tv" ya da "nav"
         var kind: String
         var title: String
         var subtitle: String

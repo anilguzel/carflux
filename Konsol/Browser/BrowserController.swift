@@ -207,6 +207,16 @@ final class BrowserController: NSObject, ObservableObject {
 
     // MARK: Medya
 
+    /// YouTube'da sıradaki videoya geç.
+    func next() {
+        run("""
+        const b = document.querySelector('.ytp-next-button, button[aria-label*="Next"], button[aria-label*="Sonraki"]');
+        if (b) { b.click(); return; }
+        const a = document.querySelector('a[href*="/watch?v="]:not([href*="' + location.search + '"])');
+        if (a) location.href = a.href;
+        """)
+    }
+
     func pause() { run("const v = document.querySelector('video'); if (v) v.pause();") }
 
     func playPause() {
@@ -263,13 +273,7 @@ final class BrowserController: NSObject, ObservableObject {
         c.skipBackwardCommand.addTarget { [weak self] _ in self?.seek(by: -10); return .success }
         // Direksiyondaki "sonraki" tuşu: YouTube'daki sıradaki videoya geç.
         c.nextTrackCommand.addTarget { [weak self] _ in
-            if tv.active { tv.step(1); return .success }
-            self?.run("""
-            const b = document.querySelector('.ytp-next-button, button[aria-label*="Next"], button[aria-label*="Sonraki"]');
-            if (b) { b.click(); return; }
-            const a = document.querySelector('a[href*="/watch?v="]:not([href*="' + location.search + '"])');
-            if (a) location.href = a.href;
-            """)
+            if tv.active { tv.step(1) } else { self?.next() }
             return .success
         }
         c.previousTrackCommand.addTarget { [weak self] _ in

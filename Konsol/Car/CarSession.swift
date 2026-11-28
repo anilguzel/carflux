@@ -211,41 +211,36 @@ final class CarSession: NSObject, ObservableObject {
 
     func rebuildButtons() {
         guard let map = mapTemplate else { return }
-        // Üst çubuk:
-        // Sol: geçilebilecek diğer iki bölüm yan yana simge (sıra hep YouTube, Harita, TV).
-        // Sağ: Kaydır/Bitti, sonra Bitir (navigasyonda) ya da Park halindeyim. "Ara" sağ alttaki ilk düğme.
-        let others = CarMode.allCases.filter { $0 != mode }
-        map.leadingNavigationBarButtons = others.map { m in
-            CPBarButton(image: modeImage(m, selected: false)) { [weak self] _ in self?.switchMode(to: m) }
+        // Üst çubuk — üç sabit simge, yerleri hiç değişmez:
+        // Sol: Harita, YouTube   Sağ (en sağda): TV.
+        // TV'nin yanında yalnızca gerektiğinde: Bitir (navigasyonda) ya da Park halindeyim.
+        // Açık bölümün simgesi dolu, diğerleri boş. Harita kaydırma parmakla; "Ara" sağ alttaki ilk düğme.
+        func modeButton(_ m: CarMode) -> CPBarButton {
+            CPBarButton(image: modeImage(m, selected: mode == m)) { [weak self] _ in
+                guard let self, self.mode != m else { return }
+                self.switchMode(to: m)
+            }
         }
+        map.leadingNavigationBarButtons = [modeButton(.map), modeButton(.browser)]
         updateMapButtons()
 
-        var trailing: [CPBarButton] = []
-        if mode != .tv {
-            let panning = map.isPanningInterfaceVisible
-            trailing.append(CPBarButton(title: panning ? "Bitti" : "Kaydır") { [weak map] _ in
-                guard let map else { return }
-                if map.isPanningInterfaceVisible { map.dismissPanningInterface(animated: true) }
-                else { map.showPanningInterface(animated: true) }
-            })
-        }
-        if mode != .map && canConfirmPark {
-            trailing = [CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() }]
-        }
+        var trailing = [modeButton(.tv)]
         if NavigationManager.shared.isNavigating {
             trailing.append(CPBarButton(title: "Bitir") { _ in NavigationManager.shared.stop() })
+        } else if mode != .map && canConfirmPark {
+            trailing.append(CPBarButton(title: "Park halindeyim") { [weak self] _ in self?.confirmPark() })
         }
-        map.trailingNavigationBarButtons = Array(trailing.prefix(2))
+        map.trailingNavigationBarButtons = trailing
     }
 
     private func modeImage(_ m: CarMode, selected: Bool) -> UIImage {
         let name: String
         switch m {
-        case .browser: name = "play.rectangle.fill"
-        case .map: name = "map.fill"
-        case .tv: name = "tv.fill"
+        case .browser: name = selected ? "play.rectangle.fill" : "play.rectangle"
+        case .map: name = selected ? "map.fill" : "map"
+        case .tv: name = selected ? "tv.fill" : "tv"
         }
-        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+        let cfg = UIImage.SymbolConfiguration(pointSize: 20, weight: selected ? .heavy : .regular)
         return UIImage(systemName: name, withConfiguration: cfg) ?? UIImage()
     }
 

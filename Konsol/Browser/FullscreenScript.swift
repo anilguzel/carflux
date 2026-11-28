@@ -232,6 +232,13 @@ enum FullscreenScript {
         /* Videonun kendisi ekranı kaplar: gerçek çözünürlükte çizilir, oran korunur (kırpma yok). */
         html.konsol-hide body * { transform: none !important; contain: none !important;
           will-change: auto !important; filter: none !important; }
+        /* Videonun üst öğeleri onu kırpmasın ya da kendine hapsetmesin (ekran sabit konum için şart). */
+        html.konsol-hide .konsol-anc {
+          overflow: visible !important; contain: none !important; content-visibility: visible !important;
+          container-type: normal !important; transform: none !important; filter: none !important;
+          perspective: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+          clip-path: none !important; mask: none !important; -webkit-mask: none !important;
+          will-change: auto !important; isolation: auto !important; }
         html.konsol-hide video.konsol-v {
           position: fixed !important; left: var(--konsol-x, 0px) !important; top: var(--konsol-y, 0px) !important;
           width: var(--konsol-w, 100vw) !important; height: var(--konsol-h, 100vh) !important;
@@ -252,6 +259,7 @@ enum FullscreenScript {
           h.classList.remove('konsol-hide');
           ['--konsol-x', '--konsol-y', '--konsol-w', '--konsol-h'].forEach(k => h.style.removeProperty(k));
           document.querySelectorAll('video.konsol-v').forEach(v => v.classList.remove('konsol-v'));
+          document.querySelectorAll('.konsol-anc').forEach(e => e.classList.remove('konsol-anc'));
           return false;
         }
         const v = pick();
@@ -264,7 +272,11 @@ enum FullscreenScript {
         h.style.setProperty('--konsol-w', (b.w * k) + 'px');
         h.style.setProperty('--konsol-h', (b.h * k) + 'px');
         document.querySelectorAll('video.konsol-v').forEach(e => { if (e !== v) e.classList.remove('konsol-v'); });
-        if (v) v.classList.add('konsol-v');
+        document.querySelectorAll('.konsol-anc').forEach(e => e.classList.remove('konsol-anc'));
+        if (v) {
+          v.classList.add('konsol-v');
+          for (let a = v.parentElement; a && a !== document.documentElement; a = a.parentElement) a.classList.add('konsol-anc');
+        }
         h.classList.add('konsol-hide');
         return !!v;
       };

@@ -167,17 +167,21 @@ final class BrowserController: NSObject, ObservableObject {
     func listVideos(_ done: @escaping ([WebVideo]) -> Void) {
         let js = """
         const seen = new Set(), long = [], shorts = [];
-        const isJunk = t => !t || t.length < 2 || /^[\\d:.,+\\s]+$/.test(t) || /^(SHORTS|LIVE|CANLI|OPEN APP|UYGULAMAYI AÇ|UYGULAMADA AÇ)$/i.test(t);
+        // Türkçe büyük harf (ı → I) ile karşılaştır: "Uygulamayı Aç" gibi düğme yazıları elensin.
+        const isJunk = t => !t || t.length < 2 || /^[\\d:.,+\\s]+$/.test(t) ||
+          /^(SHORTS|LIVE|CANLI|OPEN APP|OPEN IN APP|UYGULAMAYI AÇ|UYGULAMADA AÇ|UYGULAMAYI AÇIN)$/.test(t.toLocaleUpperCase('tr-TR'));
+        // Görünmez (tam ekranda gizlenmiş) öğelerde innerText boş döner; düz metni kullan.
+        const text = el => (el ? (el.innerText || el.textContent || '') : '').replace(/\\s+/g, ' ').trim();
         for (const a of document.querySelectorAll('a[href*="/watch?v="], a[href*="/shorts/"]')) {
           const href = new URL(a.getAttribute('href'), location.href).href;
           const isShort = href.includes('/shorts/');
           const m = href.match(/[?&]v=([\\w-]{11})/) || href.match(/\\/shorts\\/([\\w-]{11})/);
           if (!m || seen.has(m[1])) continue;
-          const box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-video-card-renderer, ytm-shorts-lockup-view-model, ytm-reel-item-renderer');
-          const head = box && box.querySelector('h3, h4, .media-item-headline, [role="heading"]');
-          let title = head ? head.innerText.trim() : '';
+          const box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer, ytm-rich-item-renderer, ytm-video-card-renderer, ytm-shorts-lockup-view-model, ytm-reel-item-renderer, ytm-playlist-panel-video-renderer, ytm-compact-radio-renderer, ytm-playlist-video-renderer, ytm-video-with-context-renderer') || a.parentElement;
+          const head = box && box.querySelector('h3, h4, .media-item-headline, .compact-media-item-headline, [role="heading"], .title');
+          let title = text(head);
           if (isJunk(title)) title = (a.getAttribute('aria-label') || a.title || '').trim();
-          if (isJunk(title)) title = (a.innerText || '').split('\\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
+          if (isJunk(title)) title = (a.innerText || a.textContent || '').split('\\n').map(x => x.trim()).find(x => !isJunk(x)) || '';
           if (isJunk(title)) continue;
           seen.add(m[1]);
           (isShort ? shorts : long).push({id: m[1], title: title.slice(0, 120), url: href});

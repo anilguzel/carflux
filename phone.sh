@@ -36,7 +36,7 @@ rm -f Config/Konsol.entitlements Config/KonsolWidgets.entitlements
 xcodegen generate --quiet --spec .project-phone.yml --project .
 rm -f .project-phone.yml
 
-open Konsol.xcodeproj
+open Cabio.xcodeproj
 cat <<'MSG'
 
 ✓ Hazır. Xcode'da:

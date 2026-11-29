@@ -28,7 +28,7 @@ fi
 open -a Simulator
 
 echo "▸ Derleniyor"
-xcodebuild -project Konsol.xcodeproj -scheme Konsol -configuration Debug \
+xcodebuild -project Cabio.xcodeproj -scheme Cabio -configuration Debug \
   -destination "id=$UDID" -derivedDataPath build -quiet build
 
 APP=build/Build/Products/Debug-iphonesimulator/Cabio.app

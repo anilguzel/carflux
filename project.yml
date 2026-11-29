@@ -1,4 +1,4 @@
-name: Konsol
+name: Cabio
 options:
   bundleIdPrefix: app.cabio
   deploymentTarget:
@@ -118,7 +118,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.cabio.ios.tests
 
 schemes:
-  Konsol:
+  Cabio:
     build:
       targets:
         Konsol: all

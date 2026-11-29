@@ -73,7 +73,7 @@ Elle:
 
 ```bash
 brew install xcodegen
-xcodegen generate && open Konsol.xcodeproj
+xcodegen generate && open Cabio.xcodeproj
 ```
 Testler: Xcode'da **⌘U** (park algılama ve park onayı mantığı).
 iPhone simülatöründe çalıştır → **I/O → External Displays → CarPlay**. Simülatör yetki onayı istemez.

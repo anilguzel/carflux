@@ -48,7 +48,7 @@ final class BrowserController: NSObject, ObservableObject {
         cfg.userContentController.addUserScript(FullscreenScript.viewportScript)
         webView = CarWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 480), configuration: cfg)
         super.init()
-        webView.configuration.userContentController.add(WeakScriptHandler(self), name: "konsolFS")
+        webView.configuration.userContentController.add(WeakScriptHandler(self), name: "cabioFS")
         stateTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.pollState() }
         setupRemoteCommands()
         webView.navigationDelegate = self
@@ -137,7 +137,7 @@ final class BrowserController: NSObject, ObservableObject {
         if webView.transform.isIdentity { updateLeftInset() }
         let w = pageWidth
         if w > 50 {
-            webView.callAsyncJavaScript("if (window.konsolViewport) window.konsolViewport(w);",
+            webView.callAsyncJavaScript("if (window.cabioViewport) window.cabioViewport(w);",
                                         arguments: ["w": Double(w)], in: nil, in: .page) { [weak self] _ in
                 // WebKit yeni meta genişliğini ancak bir sonraki yerleşimde uygular; küçük bir dürtme.
                 guard let wv = self?.webView else { return }
@@ -415,7 +415,7 @@ final class BrowserController: NSObject, ObservableObject {
             }
         } else {
             fullscreenHasVideo = true
-            run("if (window.konsolHide) window.konsolHide(false);")
+            run("if (window.cabioHide) window.cabioHide(false);")
             UIView.animate(withDuration: 0.3) { self.webView.transform = .identity }
         }
     }
@@ -433,7 +433,7 @@ final class BrowserController: NSObject, ObservableObject {
             fitToWidth()
         }
         let box = visibleBoxInPage()
-        let js = "if (!window.konsolHide) return false; return window.konsolHide(true, box);"
+        let js = "if (!window.cabioHide) return false; return window.cabioHide(true, box);"
         webView.callAsyncJavaScript(js, arguments: ["box": box], in: nil, in: .page) { [weak self] result in
             guard let self, self.videoFullscreen else { return }
             var found = false
@@ -591,7 +591,7 @@ extension BrowserController {
 
 extension BrowserController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "konsolFS" else { return }
+        guard message.name == "cabioFS" else { return }
         let on = (message.body as? Bool) ?? ((message.body as? NSNumber)?.boolValue ?? false)
         DispatchQueue.main.async { self.pageFullscreenChanged(on) }
     }

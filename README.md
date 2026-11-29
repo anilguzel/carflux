@@ -1,6 +1,5 @@
 # Cabio
 
-> Kod içindeki hedef ve klasör adları (`Konsol/`, `KonsolWidgets`) teknik adlar olarak kaldı; uygulamanın görünen adı, paket kimliği ve App Group **Cabio**.
 
 CarPlay için navigasyon + YouTube/tarayıcı uygulaması (kişisel kullanım, dahili TestFlight).
 
@@ -51,8 +50,8 @@ Repo **Settings → Secrets and variables → Actions**:
 | `BUNDLE_ID` | `app.cabio.ios` |
 | `BUILD_CERTIFICATE_BASE64` | `base64 -i dist.p12 \| pbcopy` |
 | `P12_PASSWORD` | .p12 şifresi |
-| `PROVISION_PROFILE_BASE64` | `base64 -i Konsol.mobileprovision \| pbcopy` |
-| `WIDGET_PROFILE_BASE64` | `base64 -i KonsolWidgets.mobileprovision \| pbcopy` |
+| `PROVISION_PROFILE_BASE64` | `base64 -i Cabio.mobileprovision \| pbcopy` |
+| `WIDGET_PROFILE_BASE64` | `base64 -i CabioWidgets.mobileprovision \| pbcopy` |
 | `ASC_KEY_ID` | API Key ID |
 | `ASC_ISSUER_ID` | Issuer ID |
 | `ASC_KEY_P8_BASE64` | `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
@@ -98,4 +97,4 @@ Konumu hareket ettirmek için: **Features → Location → Freeway Drive** (gör
 | `Widgets/`, `Shared/` | Widget'lar, Live Activity, ortak veri ve widget düğmeleri |
 | `Car/` | CarPlay sahnesi, `CarSession` (durum + butonlar), `+Navigation` (manevralar), `CarViewController` |
 | `Phone/` | Kumanda, trackpad, navigasyon ekranları |
-| `KonsolTests/` | Park mantığı birim testleri |
+| `CabioTests/` | Park mantığı birim testleri |

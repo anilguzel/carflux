@@ -32,7 +32,7 @@ if mode == "free":
 s = s.replace('DEVELOPMENT_TEAM: ""', f'DEVELOPMENT_TEAM: "{team}"')
 open(".project-phone.yml", "w").write(s)
 EOF
-rm -f Config/Konsol.entitlements Config/KonsolWidgets.entitlements
+rm -f Config/Cabio.entitlements Config/CabioWidgets.entitlements
 xcodegen generate --quiet --spec .project-phone.yml --project .
 rm -f .project-phone.yml
 
@@ -41,7 +41,7 @@ cat <<'MSG'
 
 ✓ Hazır. Xcode'da:
   1) iPhone'u kabloyla tak; üstteki cihaz listesinden iPhone'unu seç, ▶
-     (Signing hatası çıkarsa: Konsol ve KonsolWidgets → Signing & Capabilities →
+     (Signing hatası çıkarsa: Cabio ve CabioWidgets → Signing & Capabilities →
       "Automatically manage signing" açık, Team seçili olsun.)
   2) İlk seferde iPhone'da: Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu → Aç (yeniden başlar)
 MSG

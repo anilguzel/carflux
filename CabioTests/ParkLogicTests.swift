@@ -1,6 +1,6 @@
 import XCTest
 import CoreLocation
-@testable import Konsol
+@testable import Cabio
 
 final class ParkDetectorTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_000_000)

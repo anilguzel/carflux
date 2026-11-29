@@ -72,10 +72,10 @@ jobs:
             -archivePath "$RUNNER_TEMP/Cabio.xcarchive" \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            KONSOL_BUNDLE_ID="$BUNDLE_ID" \
+            CABIO_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGN_IDENTITY="Apple Distribution" \
-            KONSOL_APP_PROFILE="$PROFILE_NAME" \
-            KONSOL_WIDGET_PROFILE="$WIDGET_PROFILE_NAME" \
+            CABIO_APP_PROFILE="$PROFILE_NAME" \
+            CABIO_WIDGET_PROFILE="$WIDGET_PROFILE_NAME" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             archive
 

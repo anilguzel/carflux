@@ -2,7 +2,7 @@ import SwiftUI
 import AVFoundation
 
 @main
-struct KonsolApp: App {
+struct CabioApp: App {
     init() {
         let audio = AVAudioSession.sharedInstance()
         try? audio.setCategory(.playback, mode: .default, options: [])
@@ -12,7 +12,7 @@ struct KonsolApp: App {
         _ = NavigationManager.shared
         LiveActivityManager.shared.start()
         MemoryGuard.shared.start()
-        KonsolShared.handler = { DeepLink.perform($0) }
+        CabioShared.handler = { DeepLink.perform($0) }
     }
 
     var body: some Scene {
@@ -26,12 +26,12 @@ struct KonsolApp: App {
 /// Widget / Live Activity düğmeleri: cabio://youtube, map, tv, playpause, next, list
 enum DeepLink {
     static func handle(_ url: URL) {
-        guard url.scheme == "cabio", let action = KonsolShared.Action(rawValue: url.host ?? "") else { return }
+        guard url.scheme == "cabio", let action = CabioShared.Action(rawValue: url.host ?? "") else { return }
         perform(action)
     }
 
     /// Widget, Live Activity ve derin bağlantıların ortak işleyicisi.
-    static func perform(_ action: KonsolShared.Action) {
+    static func perform(_ action: CabioShared.Action) {
         let car = CarSession.shared
         let tv = TVPlayer.shared
         switch action {

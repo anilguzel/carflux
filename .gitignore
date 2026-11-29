@@ -1,6 +1,6 @@
 *.xcodeproj/
 Config/Info.plist
-Config/Konsol.entitlements
+Config/Cabio.entitlements
 build/
 DerivedData/
 *.p12
@@ -8,7 +8,7 @@ DerivedData/
 *.mobileprovision
 .DS_Store
 build/
-Config/KonsolWidgets-Info.plist
-Config/KonsolWidgets.entitlements
+Config/CabioWidgets-Info.plist
+Config/CabioWidgets.entitlements
 .project-phone.yml
 .team

@@ -151,7 +151,7 @@ struct NavAppPicker: View {
     private func icon(_ p: NavPreference) -> String {
         switch p {
         case .ask: return "questionmark.circle"
-        case .konsol: return "car.fill"
+        case .cabio: return "car.fill"
         case .appleMaps: return "map.fill"
         case .googleMaps: return "mappin.and.ellipse"
         case .waze: return "location.fill"
@@ -162,7 +162,7 @@ struct NavAppPicker: View {
     private func color(_ p: NavPreference) -> Color {
         switch p {
         case .ask: return .gray
-        case .konsol: return .red
+        case .cabio: return .red
         case .appleMaps: return .green
         case .googleMaps: return .blue
         case .waze: return .cyan

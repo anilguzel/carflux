@@ -5,30 +5,30 @@ import ActivityKit
 
 // MARK: - Veri
 
-struct KonsolEntry: TimelineEntry {
+struct CabioEntry: TimelineEntry {
     let date: Date
     let state: WidgetState
     let artwork: UIImage?
 }
 
-struct KonsolProvider: TimelineProvider {
-    func placeholder(in context: Context) -> KonsolEntry {
+struct CabioProvider: TimelineProvider {
+    func placeholder(in context: Context) -> CabioEntry {
         var s = WidgetState()
         s.source = .video
         s.title = "Pink Floyd – Another Brick in the Wall"
         s.subtitle = "YouTube"
-        return KonsolEntry(date: .now, state: s, artwork: nil)
+        return CabioEntry(date: .now, state: s, artwork: nil)
     }
-    func getSnapshot(in context: Context, completion: @escaping (KonsolEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (CabioEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : current())
     }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<KonsolEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<CabioEntry>) -> Void) {
         completion(Timeline(entries: [current()], policy: .never))
     }
-    private func current() -> KonsolEntry {
+    private func current() -> CabioEntry {
         let s = WidgetState.load()
         let img = s.artworkURL.flatMap { try? Data(contentsOf: $0) }.flatMap(UIImage.init(data:))
-        return KonsolEntry(date: .now, state: s, artwork: img)
+        return CabioEntry(date: .now, state: s, artwork: img)
     }
 }
 
@@ -89,7 +89,7 @@ private struct ArtworkBackground: View {
 // MARK: - 1. Şimdi oynuyor
 
 struct NowPlayingView: View {
-    let entry: KonsolEntry
+    let entry: CabioEntry
     @Environment(\.widgetFamily) private var family
 
     private var s: WidgetState { entry.state }
@@ -135,7 +135,7 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
         .padding(14)
         .containerBackground(for: .widget) { ArtworkBackground(image: entry.artwork) }
-        .widgetURL(KonsolShared.url(s.source == .tv ? .tv : .youtube))
+        .widgetURL(CabioShared.url(s.source == .tv ? .tv : .youtube))
     }
 
     private var medium: some View {
@@ -189,13 +189,13 @@ struct NowPlayingView: View {
             }
         }
         .containerBackground(for: .widget) { Color.clear }
-        .widgetURL(KonsolShared.url(s.source == .tv ? .tv : .youtube))
+        .widgetURL(CabioShared.url(s.source == .tv ? .tv : .youtube))
     }
 }
 
 struct NowPlayingWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "KonsolWidget", provider: KonsolProvider()) { NowPlayingView(entry: $0) }
+        StaticConfiguration(kind: "CabioWidget", provider: CabioProvider()) { NowPlayingView(entry: $0) }
             .configurationDisplayName("Şimdi oynuyor")
             .description("YouTube videosu ya da TV kanalı; oynat, durdur, sonraki.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
@@ -230,7 +230,7 @@ struct QuickLaunchView: View {
         .containerBackground(for: .widget) { Palette.night }
     }
 
-    private func tile(_ a: KonsolShared.Action, _ title: String, _ icon: String, _ bg: LinearGradient) -> some View {
+    private func tile(_ a: CabioShared.Action, _ title: String, _ icon: String, _ bg: LinearGradient) -> some View {
         Button(intent: OpenSectionIntent(a)) {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.title2.weight(.semibold))
@@ -246,7 +246,7 @@ struct QuickLaunchView: View {
 
 struct QuickLaunchWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "KonsolQuick", provider: KonsolProvider()) { _ in QuickLaunchView() }
+        StaticConfiguration(kind: "CabioQuick", provider: CabioProvider()) { _ in QuickLaunchView() }
             .configurationDisplayName("Hızlı geçiş")
             .description("Tek dokunuşla YouTube, Harita ya da TV.")
             .supportedFamilies([.systemSmall, .systemMedium])
@@ -257,7 +257,7 @@ struct QuickLaunchWidget: Widget {
 // MARK: - 3. Yol
 
 struct RouteView: View {
-    let entry: KonsolEntry
+    let entry: CabioEntry
     private var s: WidgetState { entry.state }
 
     var body: some View {
@@ -279,13 +279,13 @@ struct RouteView: View {
         .foregroundStyle(.white)
         .padding(14)
         .containerBackground(for: .widget) { Palette.map }
-        .widgetURL(KonsolShared.url(.map))
+        .widgetURL(CabioShared.url(.map))
     }
 }
 
 struct RouteWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "KonsolRoute", provider: KonsolProvider()) { RouteView(entry: $0) }
+        StaticConfiguration(kind: "CabioRoute", provider: CabioProvider()) { RouteView(entry: $0) }
             .configurationDisplayName("Yol")
             .description("Sıradaki dönüş ve kalan yol; navigasyon yoksa hızlı hedef.")
             .supportedFamilies([.systemSmall])
@@ -295,20 +295,20 @@ struct RouteWidget: Widget {
 
 // MARK: - Live Activity
 
-struct KonsolLiveActivity: Widget {
-    private static func icon(_ s: KonsolActivityAttributes.ContentState) -> String {
+struct CabioLiveActivity: Widget {
+    private static func icon(_ s: CabioActivityAttributes.ContentState) -> String {
         switch s.kind {
         case "nav": return "arrow.triangle.turn.up.right.diamond.fill"
         case "tv": return "tv.fill"
         default: return s.isPlaying ? "play.rectangle.fill" : "pause.rectangle.fill"
         }
     }
-    private static func tint(_ s: KonsolActivityAttributes.ContentState) -> Color {
+    private static func tint(_ s: CabioActivityAttributes.ContentState) -> Color {
         switch s.kind { case "nav": return .green; case "tv": return .indigo; default: return .red }
     }
 
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: KonsolActivityAttributes.self) { ctx in
+        ActivityConfiguration(for: CabioActivityAttributes.self) { ctx in
             HStack(spacing: 12) {
                 Image(systemName: Self.icon(ctx.state))
                     .font(.title2)
@@ -331,7 +331,7 @@ struct KonsolLiveActivity: Widget {
                 }
             }
             .padding()
-            .widgetURL(KonsolShared.url(ctx.state.kind == "nav" ? .map : (ctx.state.kind == "tv" ? .tv : .youtube)))
+            .widgetURL(CabioShared.url(ctx.state.kind == "nav" ? .map : (ctx.state.kind == "tv" ? .tv : .youtube)))
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -366,11 +366,11 @@ struct KonsolLiveActivity: Widget {
 }
 
 @main
-struct KonsolWidgetBundle: WidgetBundle {
+struct CabioWidgetBundle: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
         QuickLaunchWidget()
         RouteWidget()
-        KonsolLiveActivity()
+        CabioLiveActivity()
     }
 }

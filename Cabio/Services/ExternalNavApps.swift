@@ -61,7 +61,7 @@ extension NavigationManager {
     func handOff(_ item: MKMapItem, to app: ExternalNavApp) {
         if isNavigating { stop() }
         guard let url = app.directionsURL(to: item) else { return }
-        // Seçilen uygulama ayrı çalışsa da rota Konsol'un araç haritasında da görünsün.
+        // Seçilen uygulama ayrı çalışsa da rota Cabio'un araç haritasında da görünsün.
         showRouteOnly(to: item)
         CarSession.shared.openOnCar(url) { _ in
             // Rotayı telefonda da başlat: araçta uygulama açılamasa bile navigasyon
@@ -77,7 +77,7 @@ extension NavigationManager {
 
 /// Varsayılan navigasyon tercihi (tanıtımda ve ayarlarda seçilir).
 enum NavPreference: String, CaseIterable, Identifiable {
-    case ask, konsol, appleMaps, googleMaps, waze, yandexNavi
+    case ask, cabio, appleMaps, googleMaps, waze, yandexNavi
 
     static let key = "navPreference"
     var id: String { rawValue }
@@ -85,7 +85,7 @@ enum NavPreference: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .ask: return "Her seferinde sor"
-        case .konsol: return "Cabio (araç ekranında)"
+        case .cabio: return "Cabio (araç ekranında)"
         default: return external?.title ?? rawValue
         }
     }
@@ -110,7 +110,7 @@ extension NavigationManager {
         switch pref {
         case .ask:
             return false
-        case .konsol:
+        case .cabio:
             preview(item)
         default:
             if let app = pref.external, app.isInstalled { handOff(item, to: app) } else { preview(item) }

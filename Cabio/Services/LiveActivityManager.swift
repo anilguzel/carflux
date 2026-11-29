@@ -10,8 +10,8 @@ import ImageIO
 final class LiveActivityManager {
     static let shared = LiveActivityManager()
 
-    private var activity: Activity<KonsolActivityAttributes>?
-    private var lastState: KonsolActivityAttributes.ContentState?
+    private var activity: Activity<CabioActivityAttributes>?
+    private var lastState: CabioActivityAttributes.ContentState?
     private var widget = WidgetState.load()
     private var artworkFor: String?
     private var bag = Set<AnyCancellable>()
@@ -94,14 +94,14 @@ final class LiveActivityManager {
         Task { await a.end(nil, dismissalPolicy: .immediate) }
     }
 
-    private func update(_ state: KonsolActivityAttributes.ContentState) {
+    private func update(_ state: CabioActivityAttributes.ContentState) {
         guard state != lastState else { return }
         lastState = state
         let content = ActivityContent(state: state, staleDate: nil)
         if let a = activity {
             Task { await a.update(content) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-            activity = try? Activity.request(attributes: KonsolActivityAttributes(), content: content, pushType: nil)
+            activity = try? Activity.request(attributes: CabioActivityAttributes(), content: content, pushType: nil)
         }
     }
 
@@ -119,7 +119,7 @@ final class LiveActivityManager {
         if artworkFor == key { w.artwork = file; return }
         artworkFor = key
         w.artwork = nil
-        guard let url, let dir = KonsolShared.container else { return }
+        guard let url, let dir = CabioShared.container else { return }
         URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
             guard let data, let self,
                   let src = CGImageSourceCreateWithData(data as CFData, nil),

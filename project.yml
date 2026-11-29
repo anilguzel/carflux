@@ -8,26 +8,26 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # CI bunu secret'tan ezer; widget kimliği buna göre türetilir.
-    KONSOL_BUNDLE_ID: app.cabio.ios
-    KONSOL_APP_PROFILE: ""
-    KONSOL_WIDGET_PROFILE: ""
+    CABIO_BUNDLE_ID: app.cabio.ios
+    CABIO_APP_PROFILE: ""
+    CABIO_WIDGET_PROFILE: ""
 fileGroups:
   - Config/Istanbul.gpx
 targets:
-  Konsol:
+  Cabio:
     type: application
     platform: iOS
     sources:
       # Senkron klasör: yeni dosyalar xcodegen'e gerek kalmadan projeye girer.
-      - path: Konsol
+      - path: Cabio
         type: syncedFolder
       - path: Shared
         type: syncedFolder
     dependencies:
-      - target: KonsolWidgets
+      - target: CabioWidgets
         embed: true
     entitlements:
-      path: Config/Konsol.entitlements
+      path: Config/Cabio.entitlements
       properties:
         com.apple.developer.carplay-maps: true
         com.apple.security.application-groups: [group.app.cabio]
@@ -60,13 +60,10 @@ targets:
     settings:
       base:
         # Simülatör için olduğu gibi çalışır; CI bunları secret'lardan ezer.
-        PRODUCT_BUNDLE_IDENTIFIER: $(KONSOL_BUNDLE_ID)
-        # Ürün adı Cabio; kod modülü Konsol olarak kalır (testler ve sınıf adları değişmesin).
-        PRODUCT_NAME: Cabio
-        PRODUCT_MODULE_NAME: Konsol
+        PRODUCT_BUNDLE_IDENTIFIER: $(CABIO_BUNDLE_ID)
         DEVELOPMENT_TEAM: ""
         # CI her hedefe kendi profilini verir (boşsa yerelde otomatik).
-        PROVISIONING_PROFILE_SPECIFIER: $(KONSOL_APP_PROFILE)
+        PROVISIONING_PROFILE_SPECIFIER: $(CABIO_APP_PROFILE)
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "0.4.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -74,7 +71,7 @@ targets:
         # Sistem genelinde Cabio mercan vurgusu (uyarılar, seçiciler).
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
-  KonsolWidgets:
+  CabioWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -83,11 +80,11 @@ targets:
       - path: Shared
         type: syncedFolder
     entitlements:
-      path: Config/KonsolWidgets.entitlements
+      path: Config/CabioWidgets.entitlements
       properties:
         com.apple.security.application-groups: [group.app.cabio]
     info:
-      path: Config/KonsolWidgets-Info.plist
+      path: Config/CabioWidgets-Info.plist
       properties:
         CFBundleDisplayName: Cabio
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -96,22 +93,22 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(KONSOL_BUNDLE_ID).widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(CABIO_BUNDLE_ID).widgets
         DEVELOPMENT_TEAM: ""
-        PROVISIONING_PROFILE_SPECIFIER: $(KONSOL_WIDGET_PROFILE)
+        PROVISIONING_PROFILE_SPECIFIER: $(CABIO_WIDGET_PROFILE)
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "0.4.0"
         CURRENT_PROJECT_VERSION: "1"
         SKIP_INSTALL: YES
 
-  KonsolTests:
+  CabioTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: KonsolTests
+      - path: CabioTests
         type: syncedFolder
     dependencies:
-      - target: Konsol
+      - target: Cabio
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -121,9 +118,9 @@ schemes:
   Cabio:
     build:
       targets:
-        Konsol: all
-        KonsolWidgets: all
-        KonsolTests: [test]
+        Cabio: all
+        CabioWidgets: all
+        CabioTests: [test]
     run:
       # Xcode'dan çalıştırınca simülatör San Francisco'ya dönmesin.
       simulateLocation:
@@ -131,4 +128,4 @@ schemes:
         defaultLocation: Config/Istanbul.gpx
     test:
       targets:
-        - KonsolTests
+        - CabioTests

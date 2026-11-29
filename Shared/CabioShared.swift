@@ -3,7 +3,7 @@ import ActivityKit
 import AppIntents
 
 /// Uygulama ile widget/Live Activity arasında paylaşılan sabitler ve modeller.
-enum KonsolShared {
+enum CabioShared {
     static let appGroup = "group.app.cabio"
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
     static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) }
@@ -34,16 +34,16 @@ struct WidgetState: Codable, Equatable {
     private static let key = "w.state"
 
     static func load() -> WidgetState {
-        guard let d = KonsolShared.defaults.data(forKey: key),
+        guard let d = CabioShared.defaults.data(forKey: key),
               let s = try? JSONDecoder().decode(WidgetState.self, from: d) else { return WidgetState() }
         return s
     }
 
     func save() {
-        if let d = try? JSONEncoder().encode(self) { KonsolShared.defaults.set(d, forKey: Self.key) }
+        if let d = try? JSONEncoder().encode(self) { CabioShared.defaults.set(d, forKey: Self.key) }
     }
 
-    var artworkURL: URL? { artwork.flatMap { KonsolShared.container?.appendingPathComponent($0) } }
+    var artworkURL: URL? { artwork.flatMap { CabioShared.container?.appendingPathComponent($0) } }
     var isNavigating: Bool { !navInstruction.isEmpty }
 }
 
@@ -53,7 +53,7 @@ struct WidgetState: Codable, Equatable {
 struct PlayPauseIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Oynat / durdur"
     func perform() async throws -> some IntentResult {
-        await MainActor.run { KonsolShared.handler?(.playpause) }
+        await MainActor.run { CabioShared.handler?(.playpause) }
         return .result()
     }
 }
@@ -62,7 +62,7 @@ struct PlayPauseIntent: AudioPlaybackIntent {
 struct NextIntent: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Sonraki"
     func perform() async throws -> some IntentResult {
-        await MainActor.run { KonsolShared.handler?(.next) }
+        await MainActor.run { CabioShared.handler?(.next) }
         return .result()
     }
 }
@@ -73,17 +73,17 @@ struct OpenSectionIntent: AppIntent {
     static var openAppWhenRun = true
     @Parameter(title: "Bölüm") var section: String
     init() {}
-    init(_ section: KonsolShared.Action) { self.section = section.rawValue }
+    init(_ section: CabioShared.Action) { self.section = section.rawValue }
     func perform() async throws -> some IntentResult {
         await MainActor.run {
-            if let a = KonsolShared.Action(rawValue: section) { KonsolShared.handler?(a) }
+            if let a = CabioShared.Action(rawValue: section) { CabioShared.handler?(a) }
         }
         return .result()
     }
 }
 
 /// Live Activity: oynayan video/TV ya da süren navigasyon (kilit ekranı, Dynamic Island, CarPlay).
-struct KonsolActivityAttributes: ActivityAttributes {
+struct CabioActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         /// "video", "tv" ya da "nav"
         var kind: String

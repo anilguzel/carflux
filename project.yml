@@ -61,6 +61,9 @@ targets:
       base:
         # Simülatör için olduğu gibi çalışır; CI bunları secret'lardan ezer.
         PRODUCT_BUNDLE_IDENTIFIER: $(KONSOL_BUNDLE_ID)
+        # Ürün adı Cabio; kod modülü Konsol olarak kalır (testler ve sınıf adları değişmesin).
+        PRODUCT_NAME: Cabio
+        PRODUCT_MODULE_NAME: Konsol
         DEVELOPMENT_TEAM: ""
         # CI her hedefe kendi profilini verir (boşsa yerelde otomatik).
         PROVISIONING_PROFILE_SPECIFIER: $(KONSOL_APP_PROFILE)

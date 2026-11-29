@@ -31,7 +31,7 @@ echo "▸ Derleniyor"
 xcodebuild -project Konsol.xcodeproj -scheme Konsol -configuration Debug \
   -destination "id=$UDID" -derivedDataPath build -quiet build
 
-APP=build/Build/Products/Debug-iphonesimulator/Konsol.app
+APP=build/Build/Products/Debug-iphonesimulator/Cabio.app
 BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
 
 echo "▸ Kuruluyor"
